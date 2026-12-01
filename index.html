@@ -23,6 +23,9 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #spdbtn.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff;box-shadow:0 0 12px #ff8a3a99}
 #aibtn.on{background:linear-gradient(#2a6a4a,#173a2a);border-color:#6fe0b0;color:#fff}
 #aibtn:active,#mutebtn:active,#spdbtn:active{filter:brightness(1.5)}
+#rotl,#rotr{position:fixed;z-index:6;top:130px;touch-action:manipulation;min-width:92px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#rotl{left:10px}#rotr{left:110px}
+#rotl:active,#rotr:active{filter:brightness(1.5)}
 #mutebtn.on{background:linear-gradient(#7a3a22,#4a2416);border-color:#d86030}
 #meteorbtn{position:fixed;z-index:6;right:10px;bottom:120px;width:56px;height:56px;border-radius:50%;border:2px solid #6a5a3a;background:conic-gradient(#d86030 var(--p,360deg),#2a2016 0);color:#ffd9a0;font-size:24px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #meteorbtn span{position:relative;z-index:1;text-shadow:0 1px 4px #000}
@@ -52,6 +55,8 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
+<button id="rotl">◀ 회전</button>
+<button id="rotr">회전 ▶</button>
 <button id="mutebtn">🔊 소리</button>
 <div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
@@ -8084,7 +8089,7 @@ const AU = (function () {
 // Camera + post pipeline integration derived from Cinderwatch (MIT) via the v11 sample.
 const E = { cv: null, renderer: null, scene: null, cam: null, ray: null, dt: 0, t: 0, speed: 1 };
 const COARSE = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || HASH.coarse);
-const CAM = { yaw: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, manHold: 0 };
+const CAM = { yaw: PI / 4, yawT: PI / 4, elev: 38 * PI / 180, dist: 90, x: 0, y: 0, z: 0, zoom: 1, manHold: 0 };
 const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3(), _ct = new THREE.Vector3();
 function engineInit() {
   E.cv = document.getElementById('cv');
@@ -8108,6 +8113,7 @@ function engineInit() {
   addEventListener('resize', resizeRenderer);
 }
 function applyCamera() {
+  if (CAM.yawT != null && CAM.yaw !== CAM.yawT) { const dy = CAM.yawT - CAM.yaw, st = Math.sign(dy) * Math.min(Math.abs(dy), (E.dt || .016) * 5.5); CAM.yaw += st; if (Math.abs(CAM.yawT - CAM.yaw) < .002) CAM.yaw = CAM.yawT; }
   const cam = R.cam, e = CAM.elev, sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
   _cd.set(Math.cos(e) * sy, Math.sin(e), Math.cos(e) * cy); _cr.set(cy, 0, -sy); _cu.set(-Math.sin(e) * sy, Math.cos(e), -Math.sin(e) * cy);
   const aspect = R.dw / R.dh, base = Math.max(R.viewH, lerp(R.fitTall, R.fitW, smooth(.62, 1.15, aspect)) / aspect), vh = base / CAM.zoom;
@@ -9199,6 +9205,8 @@ function uiInit() {
   // Speed toggle: cycles 1x -> 2x -> 3x -> 1x; game logic stays fixed-step (tick(1/60)), only steps-per-frame scale.
   UI.spd = document.getElementById('spdbtn');
   onTap(UI.spd, () => { G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
+  onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
+  onTap(document.getElementById('rotr'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) + HPI; CAM.manHold = 3.5; });
   UI.mute = document.getElementById('mutebtn');
   let m0 = false; try { m0 = localStorage.getItem('ew_muted') === '1'; } catch (e) {}
   const setMute = (m) => { AU.setMuted(m); UI.mute.textContent = m ? '🔇 음소거' : '🔊 소리'; UI.mute.classList.toggle('on', m); try { localStorage.setItem('ew_muted', m ? '1' : '0'); } catch (e) {} };
