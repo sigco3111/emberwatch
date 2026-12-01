@@ -1,26 +1,32 @@
 # Emberwatch
 
-Cinderwatch 파생 타워 디펜스 프로토타입. 6개 고정 스테이지, 웨이브 스태킹,
-고지대 보너스, 발리스타/메테오 타워, GLB 몬스터 모델, Effekseer 이펙트.
+오리지널 3D 타워 디펜스. 신더워치(cinderwatch)의 규칙·분위기와 bastionfall의
+요소를 조합해 엔진부터 새로 만든 게임입니다. 6개 고정 스테이지, 웨이브+보스,
+스태킹, 고지대 보너스, 발리스타/메테오/빙결 등 타워 6종, AI 지휘관 자동 운영,
+GLB 몬스터/타워 모델, 바이옴별 날씨·합성 음향, Effekseer 이펙트.
 
 ## 플레이 방법
 
-1. 아래 배포 URL을 엽니다. (GitHub Pages)
-2. 패드를 탭/클릭해 타워를 짓고, 웨이브가 시작되면 몬스터가 성문으로 향합니다.
-3. 타워 종류: archer / bombard / spire / guard / ballista / meteor (단축키 1-6).
-4. 웨이브 조기 호출 시 남은 적 수에 비례한 보너스 골드(최대 2개 웨이브 중첩,
-   보스 제외). 고지대 패드의 타워는 피해 +15%.
-5. 5번째 웨이브마다 보스가 등장합니다.
-
-- 배포 URL: (배포 후 기입)
-- 점수/진행률: (비워둠)
+1. 배포 URL을 엽니다: https://sigco3111.github.io/emberwatch/
+2. 시작 버튼 → AI 지휘관이 자동으로 방어합니다. 패드를 탭하면 직접 지휘로 전환.
+3. 타워: 사냥꾼/대포/빙결탑/첨탑/발리스타/메테오. 타워를 탭하면 강화·판매·목표 우선순위 변경.
+4. 웨이브 조기 호출(스태킹) 시 보너스 골드. 5번째 웨이브마다 보스.
+5. 6개 스테이지 클리어가 목표. 점수는 처치 보상 + 스테이지 클리어 + 잔여 생명 보너스.
 
 ## 스크린샷
 
-![보스전](screenshots/boss-fight.png)
-![보스 격파](screenshots/boss-defeated.png)
+![타이틀](screenshots/emberwatch-title.png)
+![스테이지1](screenshots/emberwatch-stage1.png)
 
-## 라이선스
+## 구성/라이선스
 
-- 코드: MIT (Cinderwatch 파생, LICENSE 및 NOTICE 참조)
-- 에셋: CC0 (assets/licenses/, efxpub/LICENSE-effekseer-ko.txt 참조)
+- 코드: 이 저장소의 게임 코드는 Cinderwatch를 바탕으로 한 이전 프로토타입과 달리 신규 작성(일부 생성 코드 패턴은 cinderwatch MIT 라이선스에 기반 — NOTICE 참고).
+- 폰트: Galmuri11 (OFL).
+- 모델: Quaternius Cute/Ultimate Monsters, Kenney Tower Defense Kit, KayKit biome props (모두 CC0).
+- 이펙트: Effekseer 런타임(MIT) + Effekseer Sample/제작자 이펙트(CC0, 크레딧 NOTICE 참고).
+- 음향: 코드 합성(cinderwatch MIT 기반).
+- 라이선스 전문: LICENSE / NOTICE.
+
+## 스테이지
+
+1 Amber 지그재그 · 2 Desert 나선 · 3 Night 외곽 루프 · 4 Snow 더블백 · 5 Forest 넓은 8자 · 6 Lava 테라스 스위치백

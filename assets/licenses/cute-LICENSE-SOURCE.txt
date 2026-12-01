@@ -1,5 +1,0 @@
-Pack: "Cute Monsters" by Quaternius (https://quaternius.com/packs/cutemonsters.html)
-The official pack page states the license as CC0 1.0 Universal (Public Domain Dedication):
-https://creativecommons.org/publicdomain/zero/1.0/
-The original Google Drive distribution folder did not include a license file;
-this note was added by the collector to record the license source.
