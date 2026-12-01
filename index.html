@@ -8589,7 +8589,21 @@ function buildTower(pad, kind) {
   const mesh = new THREE.Group();
   const art = TOWER_ART[kind];
   if (GLB.ready && art && art.k) {
-    const b = glbInst(art.k, art.r); if (b) { towerTint(b.root, art); mesh.add(b.root); }
+    const b = glbInst(art.k, art.r); if (b) {
+      towerTint(b.root, art); mesh.add(b.root);
+      // building stays fixed; only a small weapon ornament on the roof turns toward the target
+      const bb = new THREE.Box3().setFromObject(b.root), topY = bb.max.y - .05;
+      const dc = TOWERS[kind].col || 0xffffff;
+      const aim = new THREE.Group();
+      const brl = new THREE.Mesh(new THREE.BoxGeometry(.26, .26, .95), new THREE.MeshLambertMaterial({ color: 0x3a3430 }));
+      brl.position.z = .45; aim.add(brl);
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(.34, .34, .2), new THREE.MeshLambertMaterial({ color: dc, emissive: dc, emissiveIntensity: .5 }));
+      tip.position.z = .98; aim.add(tip);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(.34, .4, .22, 8), new THREE.MeshLambertMaterial({ color: 0x4a423a }));
+      hub.position.y = -.02; aim.add(hub);
+      aim.position.y = topY + .18; mesh.add(aim);
+      mesh.userData.top = aim; mesh.userData.aimDeco = true;
+    }
   } else if (GLB.ready && art && art.n) {
     const bs = glbRaw('tp_base_' + art.n, 1.05); if (bs) mesh.add(bs);
     const hd = glbRaw('tp_head_' + art.n, 1.05);
@@ -8703,7 +8717,7 @@ function shoot(tw, tgt) {
   const T = TOWERS[tw.kind], lvl = tw.lvl;
   const mul = tw.hi ? 1.15 : 1;
   const aim = Math.atan2(tgt.x - tw.pad.x, tgt.z - tw.pad.z);
-  if (tw.mesh.userData.aimTop) tw.mesh.userData.top.rotation.y = aim + Math.PI / 2; else tw.mesh.rotation.y = aim;
+  if (tw.mesh.userData.aimTop) tw.mesh.userData.top.rotation.y = aim + Math.PI / 2; else if (tw.mesh.userData.aimDeco) tw.mesh.userData.top.rotation.y = aim; else tw.mesh.rotation.y = aim;
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
     T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / (tw.kind === 'cannon' || tw.kind === 'meteor' ? 9 : 16)),
