@@ -28,8 +28,10 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #rotl:active,#rotr:active{filter:brightness(1.5)}
 #dexbtn{position:fixed;z-index:6;top:178px;left:10px;touch-action:manipulation;min-width:92px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
 #dexbtn:active{filter:brightness(1.5)}
-#dex{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
-#dex.on{display:flex}
+#dex,#shop,#dash{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
+#dex.on,#shop.on,#dash.on{display:flex}
+#hist{display:flex;align-items:flex-end;gap:4px;height:100px;margin-top:8px}
+.hbar{flex:1;background:#6a5a3a;border-radius:2px 2px 0 0;min-width:8px}
 #dexhead{display:flex;gap:8px;align-items:center;padding:12px 10px}
 .dtb{background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;font-family:inherit;font-size:14px;padding:8px 16px;touch-action:manipulation}
 .dtb.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff}
@@ -39,6 +41,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 .dexcard b{font-size:13px}
 .dexsw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .dexcard.locked{opacity:.45}
+.dlist2{flex:1;overflow-y:auto;padding:0 10px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;-webkit-overflow-scrolling:touch;align-content:start}
 #mutebtn.on{background:linear-gradient(#7a3a22,#4a2416);border-color:#d86030}
 #meteorbtn{position:fixed;z-index:6;right:10px;bottom:120px;width:56px;height:56px;border-radius:50%;border:2px solid #6a5a3a;background:conic-gradient(#d86030 var(--p,360deg),#2a2016 0);color:#ffd9a0;font-size:24px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #meteorbtn span{position:relative;z-index:1;text-shadow:0 1px 4px #000}
@@ -66,6 +69,8 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button><button class="tb" id="movebtn">이동</button></div>
 <div id="bar"></div>
 <div id="dex"><div id="dexhead"><button id="dext1" class="dtb">타워</button><button id="dext2" class="dtb">몬스터</button><button id="dexclose" class="dtb">닫기 ✕</button></div><div id="dexlist"></div></div>
+<div id="shop"><div id="dexhead"><b style="font-size:16px">🛒 잔불 상점</b><button id="shopclose" class="dtb">닫기 ✕</button></div><div id="shoplist" class="dlist2"></div></div>
+<div id="dash"><div id="dexhead"><b style="font-size:16px">📊 기록</b><button id="dashclose" class="dtb">닫기 ✕</button></div><div id="dashlist" class="dlist2"></div></div>
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
@@ -76,7 +81,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
 <div id="banner"></div>
-<div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
+<div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><div id="tbtns"><button id="shopbtn" class="dtb">🛒 잔불 상점</button> <button id="dashbtn" class="dtb">📊 기록</button></div><p id="emberline"></p><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
 <script>var THREE=(function(){/**
  * @license
  * Copyright 2010-2024 Three.js Authors
@@ -8559,7 +8564,7 @@ function buildWave(k, level) {
 function summarizeQ(q) { const c = {}; for (const e of q) { if (e.boss) c.boss = (c.boss || 0) + 1; else c[e.type] = (c[e.type] || 0) + 1; } return c; }
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
-  const wn = waveNumber(); if (wn > (G.best || 0)) { G.best = wn; try { localStorage.setItem('ew_best', wn); } catch (e) {} }
+  const wn = waveNumber(); if (wn > (G.best || 0)) { G.best = wn; try { localStorage.setItem('ew_best', wn); } catch (e) {} } if (G.meta) { if (wn >= 10) grantAch('wave10'); if (wn >= 20) grantAch('wave20'); }
   AU.play(G.k === 5 ? 'hornBoss' : 'horn', 0, .9);
   const off = stacked ? G.waveT : 0, nq = (G.nextQ && !stacked) ? G.nextQ : buildWave(G.k, G.level);
   for (const e of nq) { e.t += off; G.queue.push(e); }
@@ -8577,9 +8582,11 @@ function endWave() {
   if (l === 0) G.press *= 1.17; else if (l >= 6) G.press *= .8; else if (l >= 3) G.press *= .9;
   if (G.lives <= 6) G.press *= .9;
   G.press = Math.min(Math.max(G.press, .6), G.level === 0 ? 1.45 : 2.2);
+  if (l === 0 && G.meta) { G.meta.ember += 1; saveMeta(); }
   G.gold += 24 + 9 * G.k + 10 * G.level; G.waveLeaks = 0;
   if (G.bossWave) {
     G.score = (G.score || 0) + 500 + G.lives * 50;
+    if (G.meta) { grantAch('first_win'); if (G.lives >= G.maxLives) grantAch('flawless'); }
     G.phase = 'won'; G.nextT = 4.5; uiBanner(G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어 · 잠시 후 다음 스테이지로 이동');
   }
 }
@@ -8680,7 +8687,8 @@ function hitMonster(m, dmg, slowK, dot, dotT, direct) {
     m.dead = true;
     let bt = m.def.bounty;
     for (const pad of G.B.pads) { const tw = pad.tower; if (tw) { const T = TOWERS[tw.kind]; if (T.aura && Math.hypot(m.x - pad.x, m.z - pad.z) <= T.range[tw.lvl]) { bt = Math.round(bt * (1 + T.aura[tw.lvl])); break; } } }
-    G.gold += bt; G.slain++; G.waveKills = (G.waveKills || 0) + 1;
+    G.gold += bt; G.slain++; G.waveKills = (G.waveKills || 0) + 1; G.gameKills = (G.gameKills || 0) + 1; G.gameGold = (G.gameGold || 0) + bt;
+    if (G.meta) { G.meta.totalKills++; G.meta.totalGold += bt; if (m.boss) { G.meta.ember += 3; grantAch('boss1'); } if (G.meta.totalKills >= 100) grantAch('kills100'); if (G.meta.totalKills >= 1000) grantAch('kills1000'); if (G.meta.totalGold >= 5000) grantAch('gold5000'); saveMeta(); }
     fxText(m.x, m.y + (m.def.r * 2 + 1.2), m.z, '+' + bt + '◆', '#ffd050');
     if (m.def.split) { for (let i = 0; i < (m.def.splitN || 2); i++) { spawnMonster({ t: 0, type: m.def.split, hpMul: m.maxhp * .3 / (ROSTER[m.def.split] ? ROSTER[m.def.split].hp : 30) }); const c = G.B.mons[G.B.mons.length - 1]; c.s = Math.min(.999, m.s + i * .004); } }
     if (m.dotT > 0 && m.dot > 0) { let bt2 = null, bd2 = 3.5; for (const a of G.B.mons) { if (a === m || a.dead || a.boss) continue; const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < bd2) { bd2 = d; bt2 = a; } } if (bt2) { bt2.dot = Math.max(bt2.dot || 0, m.dot); bt2.dotT = Math.max(bt2.dotT, 2); fxSpawn(bt2.x, bt2.y + .6, bt2.z, 0x50ff70, .8, .5, 1); } }
@@ -8889,7 +8897,7 @@ function shoot(tw, tgt) {
 function tick(dt) {
   if (G.phase === 'won' || G.phase === 'lost') {
     G.nextT = (G.nextT || 0) - dt;
-    if (G.nextT <= 0) { if (G.phase === 'won' && G.stageIdx < 5) startGame(G.stageIdx + 1); else if (G.phase === 'lost') startGame(G.stageIdx); else { G.cycle = (G.cycle || 0) + 1; startGame(0); } }
+    if (G.nextT <= 0) { if (G.phase === 'won' && G.stageIdx < 5) startGame(G.stageIdx + 1); else if (G.phase === 'lost') { recordRun(false); startGame(G.stageIdx); } else { recordRun(true); if (G.meta) { G.meta.ember += 5; saveMeta(); } G.cycle = (G.cycle || 0) + 1; startGame(0); } }
     return;
   }
   if (G.phase !== 'play') return;
@@ -9223,6 +9231,11 @@ function uiInit() {
   onTap(UI.spd, () => { G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
   onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
   onTap(document.getElementById('dexbtn'), () => { UI.dexTab = UI.dexTab || 'tower'; dexRender(); document.getElementById('dex').classList.add('on'); });
+  if (!G.meta) G.meta = loadMeta(); updateTitle();
+  onTap(document.getElementById('shopbtn'), () => { shopRender(); document.getElementById('shop').classList.add('on'); });
+  onTap(document.getElementById('shopclose'), () => document.getElementById('shop').classList.remove('on'));
+  onTap(document.getElementById('dashbtn'), () => { dashRender(); document.getElementById('dash').classList.add('on'); });
+  onTap(document.getElementById('dashclose'), () => document.getElementById('dash').classList.remove('on'));
   onTap(document.getElementById('dexclose'), () => document.getElementById('dex').classList.remove('on'));
   onTap(document.getElementById('dext1'), () => { UI.dexTab = 'tower'; dexRender(); });
   onTap(document.getElementById('dext2'), () => { UI.dexTab = 'mon'; dexRender(); });
@@ -9284,6 +9297,39 @@ function uiBanner(txt) {
   UI.banner.textContent = txt; UI.banner.classList.add('pop');
   clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.classList.remove('pop'), 2400);
 }
+const ACH_DEFS = [
+  { id: 'first_win', name: '첫 클리어', desc: '스테이지를 처음 클리어', ember: 2 },
+  { id: 'boss1', name: '거인 사냥꾼', desc: '보스 첫 처치', ember: 2 },
+  { id: 'wave10', name: '10웨이브 돌파', desc: '웨이브 10 도달', ember: 2 },
+  { id: 'wave20', name: '20웨이브 돌파', desc: '웨이브 20 도달', ember: 3 },
+  { id: 'kills100', name: '백인 처치', desc: '누적 처치 100', ember: 2 },
+  { id: 'kills1000', name: '천인 처치', desc: '누적 처치 1000', ember: 5 },
+  { id: 'gold5000', name: '황금 손', desc: '누적 획득 골드 5000', ember: 3 },
+  { id: 'flawless', name: '무결 방어', desc: '노누출 스테이지 클리어', ember: 3 },
+];
+const SHOP_DEFS = [
+  { id: 'gold', name: '시작 골드 +50', desc: '매 게임 시작 골드가 영구 +50', max: 5, base: 2 },
+  { id: 'lives', name: '최대 생명 +1', desc: '매 게임 최대 생명이 영구 +1', max: 5, base: 5 },
+];
+function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
+function saveMeta() { try { localStorage.setItem('ew_meta', JSON.stringify(G.meta)); } catch (e) {} }
+function grantAch(id) { const d = ACH_DEFS.find(a => a.id === id); if (!d || !G.meta || G.meta.achievements[id]) return; G.meta.achievements[id] = Date.now(); G.meta.ember += d.ember; saveMeta(); uiBanner('업적 달성: ' + d.name + ' (잔불 +' + d.ember + ')'); }
+function recordRun(win) { const m = G.meta; if (!m) return; m.games++; if (win) m.wins++; const wn = waveNumber(); if (wn > m.bestWave) m.bestWave = wn; if ((G.cycle || 0) > m.bestCycle) m.bestCycle = G.cycle || 0; m.history.push({ w: wn, c: G.cycle || 0, k: G.gameKills || 0, g: G.gameGold || 0, win: !!win }); if (m.history.length > 10) m.history = m.history.slice(-10); saveMeta(); }
+function shopRender() { const m = G.meta;
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>보유 잔불 ◆' + m.ember + '</b><br><span style="opacity:.8">획득: 웨이브 노누출 +1 · 보스 처치 +3 · 스테이지 클리어 +5 · 업적 달성</span></div>';
+  for (const d of SHOP_DEFS) { const lv = m.upgrades[d.id] || 0, cost = d.base * (lv + 1), mx = lv >= d.max;
+    h += '<div class="dexcard"><b>' + d.name + '</b> <span style="float:right">Lv ' + lv + '/' + d.max + '</span><br><span style="opacity:.8">' + d.desc + '</span><br>' + (mx ? '<b style="color:#e87038">MAX</b>' : '<button class="dtb shopbuy" data-id="' + d.id + '"' + (m.ember < cost ? ' disabled style="opacity:.4"' : '') + '>구매 ◆' + cost + '</button>') + '</div>'; }
+  document.getElementById('shoplist').innerHTML = h;
+  document.querySelectorAll('.shopbuy').forEach(b => b.onclick = () => { const d = SHOP_DEFS.find(x => x.id === b.dataset.id), lv = m.upgrades[d.id] || 0, cost = d.base * (lv + 1); if (m.ember < cost || lv >= d.max) return; m.ember -= cost; m.upgrades[d.id] = lv + 1; saveMeta(); shopRender(); updateTitle(); });
+}
+function dashRender() { const m = G.meta;
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>통계</b><br>플레이 ' + m.games + '회 · 클리어 ' + m.wins + '회 · 최고 웨이브 ' + m.bestWave + (m.bestCycle ? ' · 최고 사이클 ' + (m.bestCycle + 1) : '') + '<br>누적 처치 ' + m.totalKills + ' · 누적 골드 ' + m.totalGold + ' · 보유 잔불 ◆' + m.ember + '</div>';
+  if (m.history.length) { const mx = Math.max.apply(null, m.history.map(x => x.w).concat([1]));
+    h += '<div class="dexcard" style="grid-column:1/-1"><b>최근 ' + m.history.length + '게임</b><div id="hist">' + m.history.map(x => '<div class="hbar" style="height:' + Math.max(6, Math.round(90 * x.w / mx)) + 'px' + (x.win ? ';background:#e87038' : '') + '"></div>').join('') + '</div><div style="font-size:10px;opacity:.7">막대=도달 웨이브 · 주황=클리어</div></div>'; }
+  h += '<div class="dexcard" style="grid-column:1/-1"><b>업적 ' + Object.keys(m.achievements).length + '/' + ACH_DEFS.length + '</b><br>' + ACH_DEFS.map(a => (m.achievements[a.id] ? '🏆 <b>' + a.name + '</b>' : '🔒 <span style="opacity:.6">' + a.name + '</span>') + ' <span style="opacity:.7">— ' + a.desc + '</span>').join('<br>') + '</div>';
+  document.getElementById('dashlist').innerHTML = h;
+}
+function updateTitle() { const m = G.meta; if (!m) return; document.getElementById('emberline').textContent = (m.ember || m.games) ? ('잔불 ◆' + m.ember + ' · 최고 웨이브 ' + m.bestWave + ' · 클리어 ' + m.wins + '회') : ''; }
 const TOWER_DESC_KO = { arrow: '빠른 화살 연사', cannon: '범위 폭발탄', frost: '적 둔화', spire: '독 지속 피해', ballista: '장거리 다연발 볼트', tesla: '연쇄 번개', alch: '처치 골드 보너스 오라', drum: '주변 타워 공속 오라', exec: '체력 낮은 적 처형' };
 function dexRender() {
   const dl = document.getElementById('dexlist'); const tab = UI.dexTab || 'tower';
@@ -9353,11 +9399,12 @@ function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
     for (const sh of G.B.shells) if (sh.mesh) E.scene.remove(sh.mesh);
     E.scene.remove(G.B.group);
   }
+  if (si === 0) { G.gameKills = 0; G.gameGold = 0; }
   G.stageIdx = si; G.B = buildBoard(STAGES[si]);
   G.nextQ = buildWave(1, si + (G.cycle || 0) * 6); G.nextPreview = summarizeQ(G.nextQ);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
-  Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
+  Object.assign(G, { phase: 'play', t: 0, gold: 300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0), lives: 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
   uiBanner(STAGES[si].name); uiRefresh();
 }
 
