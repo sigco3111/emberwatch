@@ -8724,6 +8724,7 @@ function meteorImpact(m) {
   }
   fxBurst(m.x, m.y + .3, m.z, 0xff7030, R); fxBurst(m.x, m.y + .6, m.z, 0xffd070, R * .6);
   AU.play('explode', 0, 1); efxPlay('meteor', m.x, m.y + .3, m.z, 1.3);
+  efxPlay('bolt', m.x, m.y + .3, m.z, 1.6, 1.1);
   m.mesh.parent && m.mesh.parent.remove(m.mesh); m.hit = true; m.fade = .7;
   return n;
 }
@@ -8783,7 +8784,6 @@ function strikeChain(tw, tgt) {
   for (let n = 0; n < T.chain[lvl] && cur; n++) {
     seen.add(cur);
     fxArc(from.x, from.y, from.z, cur.x, cur.y + 1, cur.z, 0xbfe8ff);
-    fxBurst(cur.x, cur.y + .5, cur.z, 0xd8f4ff, 1.2);
     hitMonster(cur, dmg, 0);
     dmg *= T.falloff;
     let nxt = null, bd = T.chainR[lvl];
@@ -8879,7 +8879,6 @@ function tick(dt) {
         for (const m of B.mons) if (!m.dead && !m.def.fly && Math.hypot(m.x - s.tx, m.z - s.tz) < s.splash) hitMonster(m, s.dmg, 0);
         fxBurst(s.tx, .3, s.tz, s.kind === 'meteor' ? 0xff7030 : 0xffa050, s.splash);
         AU.play('explode', 0, .8); efxPlay(s.kind === 'meteor' ? 'meteor' : 'explosion', s.tx, .5, s.tz, s.kind === 'meteor' ? 1.2 : .8);
-      if (s.kind === 'meteor') efxPlay('bolt', s.tx, .3, s.tz, 1.6, 1.1);
       } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow, s.dot, s.dotT); fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : s.dot ? 0x50ff70 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
       continue;
     }
