@@ -8634,7 +8634,7 @@ function frostFx(m, dt) {
 }
 function hitMonster(m, dmg, slowK, dot, dotT, direct) {
   if (m.dead) return;
-  if (m.def.armor && direct) dmg = Math.max(1, dmg - m.def.armor);
+  if (m.def.armor && direct && !arguments[6]) dmg = Math.max(1, dmg - m.def.armor);
   m.hp -= dmg;
   if (direct && dmg >= 1 && m.maxhp >= 25 && m.x !== undefined) { m.hitT = .12; fxText(m.x, m.y + (m.def.r * 2 + .9), m.z, String(Math.round(dmg)), m.boss ? '#ffd050' : '#fff'); }
   if (dot) { m.dot = Math.max(m.dotT > 0 ? m.dot || 0 : 0, dot); m.dotT = dotT || 2.5; }
@@ -8646,6 +8646,7 @@ function hitMonster(m, dmg, slowK, dot, dotT, direct) {
     G.gold += bt; G.slain++; G.waveKills = (G.waveKills || 0) + 1;
     fxText(m.x, m.y + (m.def.r * 2 + 1.2), m.z, '+' + bt + '◆', '#ffd050');
     if (m.def.split) { for (let i = 0; i < (m.def.splitN || 2); i++) { spawnMonster({ t: 0, type: m.def.split, hpMul: m.maxhp * .3 / (ROSTER[m.def.split] ? ROSTER[m.def.split].hp : 30) }); const c = G.B.mons[G.B.mons.length - 1]; c.s = Math.min(.999, m.s + i * .004); } }
+    if (m.dotT > 0 && m.dot > 0) { let bt2 = null, bd2 = 3.5; for (const a of G.B.mons) { if (a === m || a.dead || a.boss) continue; const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < bd2) { bd2 = d; bt2 = a; } } if (bt2) { bt2.dot = Math.max(bt2.dot || 0, m.dot); bt2.dotT = Math.max(bt2.dotT, 2); fxSpawn(bt2.x, bt2.y + .6, bt2.z, 0x50ff70, .8, .5, 1); } }
     if (m.boss) { const left = G.B.mons.filter(x => !x.dead).length + G.queue.length; uiBanner(left ? '보스 처치 · 남은 적 ' + left + '마리를 정리하면 스테이지 클리어' : '보스 처치'); }
     G.score = (G.score || 0) + m.def.bounty;
     AU.play(m.boss ? 'bossDie' : ({ crawler: 'squelch', spider: 'squelch', ghoul: 'boneRattle', bat: 'batScreech', necro: 'boneRattle' })[m.type] || 'footmanDie', 0, .8);
@@ -8811,7 +8812,7 @@ function strikeChain(tw, tgt) {
     seen.add(cur);
     fxArc(from.x, from.y, from.z, cur.x, cur.y + 1, cur.z, 0xbfe8ff);
     hitMonster(cur, dmg, 0, 0, 0, 1);
-    dmg *= T.falloff;
+    dmg *= T.falloff; if (lvl === 2) dmg = Math.max(dmg, T.dmg[lvl] * mul * .45);
     let nxt = null, bd = T.chainR[lvl];
     for (const m of G.B.mons) {
       if (m.dead || seen.has(m) || (m.def.fly && !T.air) || (!m.def.fly && !T.ground)) continue;
@@ -8829,9 +8830,12 @@ function shoot(tw, tgt) {
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
   if (tw.kind === 'tesla') { strikeChain(tw, tgt); return; }
   if (T.aura) return;
+  let sdmg = T.dmg[lvl] * mul;
+  if (lvl === 2 && tw.kind === 'arrow' && Math.random() < .2) sdmg *= 2.5;
+  if (lvl === 2 && tw.kind === 'ballista' && tgt.boss) sdmg *= 1.35;
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
     T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / ((PROJ[tw.kind] || PROJ.arrow).spd)), mesh: (() => { const pm = makeProj(tw.kind); pm.position.set(tw.pad.x, (tw.pad.y || 0) + 2.4 + tw.pad.hi, tw.pad.z); E.scene.add(pm); return pm; })(),
-    dmg: T.dmg[lvl] * mul, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, dot: T.dot ? T.dot[lvl] : 0, dotT: T.dotT || 0, kind: tw.kind });
+    dmg: sdmg, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, dot: T.dot ? T.dot[lvl] : 0, dotT: T.dotT || 0, kind: tw.kind, pierce: lvl === 2 && tw.kind === 'cannon', freeze: lvl === 2 && tw.kind === 'frost' });
 }
 function tick(dt) {
   if (G.phase === 'won' || G.phase === 'lost') {
@@ -8883,7 +8887,7 @@ function tick(dt) {
     const tw = pad.tower; if (!tw) continue;
     tw.cool -= dt; if (tw.cool > 0) continue;
     const T = TOWERS[tw.kind], lvl = tw.lvl;
-    if (T.aura) continue;
+    if (T.aura) { if (lvl === 2) { for (const m of B.mons) { if (m.dead || m.boss) continue; if (Math.hypot(m.x - pad.x, m.z - pad.z) <= T.range[lvl]) { m.slow = Math.max(m.slow, .25); m.slowK = Math.max(m.slowK || 0, .12); } } } continue; }
     let best = null, bk = -1;
     for (const m of B.mons) {
       if (m.dead || (m.def.fly && !T.air) || (!m.def.fly && !T.ground)) continue;
@@ -8919,7 +8923,7 @@ function tick(dt) {
         for (const m of B.mons) if (!m.dead && !m.def.fly && Math.hypot(m.x - s.tx, m.z - s.tz) < s.splash) hitMonster(m, s.dmg, 0);
         fxBurst(s.tx, .3, s.tz, s.kind === 'meteor' ? 0xff7030 : 0xffa050, s.splash);
         AU.play('explode', 0, .8); efxPlay(s.kind === 'meteor' ? 'meteor' : 'explosion', s.tx, .5, s.tz, s.kind === 'meteor' ? 1.2 : .8);
-      } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow, s.dot, s.dotT, 1); fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : s.dot ? 0x50ff70 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
+      } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow, s.dot, s.dotT, 1, s.pierce); if (s.freeze && !s.tgt.dead && Math.random() < .15) { s.tgt.slow = Math.max(s.tgt.slow, .9); s.tgt.slowK = 1; fxSpawn(s.tgt.x, s.tgt.y + .8, s.tgt.z, 0x9fe6ff, 1.2, .4, 1); } fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : s.dot ? 0x50ff70 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
       continue;
     }
     const P = PROJ[s.kind] || PROJ.arrow, f = (v) => Math.max(0, v);
