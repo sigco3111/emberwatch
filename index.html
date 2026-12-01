@@ -6679,7 +6679,8 @@ const TOWERS = {
   frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.5, .6, .7], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
   spire: { name: '첨탑', cost: [95, 130, 175], range: [6.5, 7, 7.5], dmg: [0, 0, 0], dot: [30, 55, 95], dotT: 2.5, rate: [.6, .55, .5], air: 1, ground: 1, col: 0x8a5ac0, desc: 'Poison DoT' },
   ballista: { name: '발리스타', cost: [130, 180, 240], range: [11, 12, 13], dmg: [70, 110, 160], rate: [3.0, 2.8, 2.6], air: 1, ground: 1, col: 0xa08050, desc: 'Long range bolts' },
-};
+
+  tesla:   { name: '번개탑', cost: [110, 150, 200], range: [7, 7.5, 8], dmg: [28, 50, 85], chain: [3, 4, 6], chainR: [4, 4.5, 5], falloff: .75, rate: [1.2, 1.1, 1.0], air: 1, ground: 1, col: 0x3fb0ff, desc: 'Chain lightning' },};
 const TOWER_KINDS = Object.keys(TOWERS);
 // Meteor is a free, cooldown-only active skill (no gold, no build slot). Values: see report.
 const METEOR = { cd: 40, R: 3.6, T: 1.15, dmg: 300, perWave: 30, edge: .3 };
@@ -8628,6 +8629,7 @@ const TOWER_ART = {
   arrow:    { k: 'pf_wall', r: 1.05 },
   frost:    { k: 'pf_wall', r: 1.05, mix: '#2f8cff', amt: .7, glow: '#1a5aa8' },
   spire:    { k: 'pf_que',  r: .85,  mix: '#c05cff', amt: .7, glow: '#5a2a9a' },
+  tesla:    { k: 'pf_que',  r: .8,   mix: '#3fb0ff', amt: .7, glow: '#1a6aff' },
   cannon:   { n: 2 },
   ballista: { n: 3 },
 };
@@ -8769,12 +8771,36 @@ function sellTower(tw) {
   G.gold += Math.floor(TOWERS[tw.kind].cost[tw.lvl] * .7);
   E.scene.remove(tw.mesh); tw.pad.tower = null;
 }
+function strikeChain(tw, tgt) {
+  const T = TOWERS[tw.kind], lvl = tw.lvl, mul = tw.hi ? 1.15 : 1;
+  let dmg = T.dmg[lvl] * mul, from = { x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z };
+  const seen = new Set(); let cur = tgt;
+  for (let n = 0; n < T.chain[lvl] && cur; n++) {
+    seen.add(cur);
+    const steps = 7;
+    for (let i = 1; i <= steps; i++) {
+      const u = i / steps;
+      fxSpawn(from.x + (cur.x - from.x) * u + (Math.random() - .5) * .55, from.y + (cur.y + 1 - from.y) * u + (Math.random() - .5) * .55, from.z + (cur.z - from.z) * u + (Math.random() - .5) * .55, 0x9fe4ff, 1.3, .22, 0);
+    }
+    fxBurst(cur.x, cur.y + .5, cur.z, 0xd8f4ff, 1.5);
+    hitMonster(cur, dmg, 0);
+    dmg *= T.falloff;
+    let nxt = null, bd = T.chainR[lvl];
+    for (const m of G.B.mons) {
+      if (m.dead || seen.has(m) || (m.def.fly && !T.air) || (!m.def.fly && !T.ground)) continue;
+      const d = Math.hypot(m.x - cur.x, m.z - cur.z);
+      if (d < bd) { bd = d; nxt = m; }
+    }
+    from = { x: cur.x, y: cur.y + 1, z: cur.z }; cur = nxt;
+  }
+}
 function shoot(tw, tgt) {
   const T = TOWERS[tw.kind], lvl = tw.lvl;
   const mul = tw.hi ? 1.15 : 1;
   const aim = Math.atan2(tgt.x - tw.pad.x, tgt.z - tw.pad.z);
   if (tw.mesh.userData.aimTop) tw.mesh.userData.top.rotation.y = aim + Math.PI / 2; else if (tw.mesh.userData.aimDeco) tw.mesh.userData.top.rotation.y = aim; else tw.mesh.rotation.y = aim;
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
+  if (tw.kind === 'tesla') { strikeChain(tw, tgt); return; }
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
     T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / ((PROJ[tw.kind] || PROJ.arrow).spd)), mesh: (() => { const pm = makeProj(tw.kind); pm.position.set(tw.pad.x, (tw.pad.y || 0) + 2.4 + tw.pad.hi, tw.pad.z); E.scene.add(pm); return pm; })(),
     dmg: T.dmg[lvl] * mul, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, dot: T.dot ? T.dot[lvl] : 0, dotT: T.dotT || 0, kind: tw.kind });
@@ -9126,7 +9152,7 @@ function boot() {
   };
   requestAnimationFrame(loop);
 }
-window.__ew = { G, E, R, CAM, STAGES, startGame, tick, buildTower, upgradeTower, castMeteor, METEOR, startWave, buildBoard, hitMonster, shoot, fxTick, CAM };
+window.__ew = { G, E, R, CAM, STAGES, TOWERS, startGame, tick, buildTower, upgradeTower, castMeteor, METEOR, startWave, buildBoard, hitMonster, shoot, fxTick };
 window.__glbInst = glbInst; window.__GLB = GLB; window.__AU = AU; window.__EFXP2 = EFXP;
 addEventListener('load', boot);
 
