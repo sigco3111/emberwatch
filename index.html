@@ -8996,7 +8996,7 @@ function tick(dt) {
     if (m.boss) _sk = Math.min(_sk, .5); else if (m.def.armor) _sk = Math.min(_sk, .6); else _sk = Math.min(_sk, .85);
     const sp = Math.max(m.def.sp * .25, m.def.sp * (1 - _sk));
     m.s += sp * dt / B.len;
-    if (m.s >= 1) { B.mons.splice(i, 1); E.scene.remove(m.mesh); AU.play('leak', 0, .9); G.lives -= m.boss ? 5 : 1; CAM.shake = Math.min(1, (CAM.shake || 0) + (m.boss ? .8 : .3)); G.waveLeaks = (G.waveLeaks || 0) + 1; if (G.lives <= 0) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner('본거지 함락'); } continue; }
+    if (m.s >= 1) { B.mons.splice(i, 1); E.scene.remove(m.mesh); AU.play('leak', 0, .9); CAM.shake = Math.min(1, (CAM.shake || 0) + (m.boss ? .8 : .3)); G.waveLeaks = (G.waveLeaks || 0) + 1; if (m.boss) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner('보스를 막지 못했습니다'); continue; } G.lives--; if (G.lives <= 0) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner('본거지 함락'); } continue; }
     const p = B.posAt(m.s);
     m.x = p.x; m.y = p.y + m.y0 + (m.def.fly ? 0 : Math.abs(Math.sin(G.t * 7 + m.ph)) * .12); m.z = p.z;
     m.mesh.position.set(p.x, m.y, p.z);
