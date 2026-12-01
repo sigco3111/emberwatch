@@ -8880,7 +8880,7 @@ function pickRoadGround(cx, cy) {
 }
 function castMeteor(x, z) {
   if (G.phase !== 'play' || G.meteorCd > 0 || !G.B) return false;
-  G.meteorCd = METEOR.cd * (1 - .06 * metaUp('meteor')); G.meteorArmed = false;
+  G.meteorCd = METEOR.cd * Math.max(.6, 1 - .04 * metaUp('meteor')); G.meteorArmed = false;
   const B = G.B, y = roadY(x, z) + .06, R = METEOR.R;
   const mesh = new THREE.Group();
   const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshBasicMaterial({ color: 0xff9a3a }));
@@ -9440,11 +9440,11 @@ const ACH_DEFS = [
   { id: 'flawless', name: T('무결 방어', 'Flawless Defense'), desc: T('노누출 스테이지 클리어', 'Clear a stage with no leaks'), ember: 3 },
 ];
 const SHOP_DEFS = [
-  { id: 'gold', name: T('시작 골드 +50', 'Starting gold +50'), desc: T('매 게임 시작 골드가 영구 +50', 'Permanent +50 starting gold each run'), max: 5, base: 2 },
+  { id: 'gold', name: T('시작 골드 +50', 'Starting gold +50'), desc: T('매 게임 시작 골드가 영구 +50', 'Permanent +50 starting gold each run'), max: 10, base: 2 },
   { id: 'lives', name: T('최대 생명 +1', 'Max lives +1'), desc: T('매 게임 최대 생명이 영구 +1', 'Permanent +1 max lives each run'), max: 5, base: 5 },
-  { id: 'dmg', name: T('화약 연구 · 공격력 +3%', 'Powder Research · Damage +3%'), desc: T('모든 타워의 공격력이 영구 +3%', 'All tower damage permanently +3%'), max: 5, base: 4 },
-  { id: 'meteor', name: T('유성 충전 · 쿨다운 -6%', 'Meteor Charge · Cooldown -6%'), desc: T('메테오 재사용 대기시간이 영구 -6%', 'Meteor cooldown permanently -6%'), max: 5, base: 3 },
-  { id: 'bounty', name: T('현상금 사냥꾼 · 골드 +4%', 'Bounty Hunter · Gold +4%'), desc: T('몬스터 처치 골드가 영구 +4%', 'Kill gold permanently +4%'), max: 5, base: 3 },
+  { id: 'dmg', name: T('화약 연구 · 공격력 +3%', 'Powder Research · Damage +3%'), desc: T('모든 타워의 공격력이 영구 +3%', 'All tower damage permanently +3%'), max: 10, base: 4 },
+  { id: 'meteor', name: T('유성 충전 · 쿨다운 -4%', 'Meteor Charge · Cooldown -4%'), desc: T('메테오 재사용 대기시간이 영구 -4% (최대 -40%)', 'Meteor cooldown permanently -4% (max -40%)'), max: 10, base: 3 },
+  { id: 'bounty', name: T('현상금 사냥꾼 · 골드 +4%', 'Bounty Hunter · Gold +4%'), desc: T('몬스터 처치 골드가 영구 +4%', 'Kill gold permanently +4%'), max: 10, base: 3 },
 ];
 function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.challenges = m.challenges || {}; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.bestT = m.bestT || {}; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
 function saveMeta() { try { localStorage.setItem('ew_meta', JSON.stringify(G.meta)); } catch (e) {} }
