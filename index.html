@@ -29,6 +29,10 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #rotl:active,#rotr:active{filter:brightness(1.5)}
 #dexbtn{position:fixed;z-index:6;top:152px;left:110px;touch-action:manipulation;min-width:92px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
 #dexbtn:active{filter:brightness(1.5)}
+#pausebtn:active{filter:brightness(1.5)}
+#pausebtn.on{background:linear-gradient(#2a6a4a,#173a2a);border-color:#6fe0b0;color:#fff}
+#pauseov{display:none}
+#pauseov.on{display:flex}
 #dex,#shop,#dash,#chal{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
 #dex.on,#shop.on,#dash.on,#chal.on{display:flex}
 #hist{display:flex;align-items:flex-end;gap:4px;height:100px;margin-top:8px}
@@ -82,6 +86,8 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="rotl">◀ 회전</button>
 <button id="dexbtn">📖 도감</button>
 <button id="rotr">회전 ▶</button>
+<button id="pausebtn" style="position:fixed;z-index:6;top:200px;left:210px;touch-action:manipulation;min-width:80px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px">⏸ 정지</button>
+<div id="pauseov" style="position:fixed;inset:0;z-index:4;pointer-events:none;align-items:center;justify-content:center;color:#ffe8c0;font-size:26px;text-shadow:0 2px 8px #000;letter-spacing:4px;background:#0006">⏸ 일시정지</div>
 <button id="mutebtn">🔊 소리</button>
 <div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
@@ -8938,6 +8944,7 @@ function shoot(tw, tgt) {
 }
 function _awakeDoubleShot(tw) { if (tw.awake && tw.kind === 'arrow' && G.B.shells.length) { const s0 = G.B.shells[G.B.shells.length - 1]; if (s0.kind === 'arrow') { const sh2 = Object.assign({}, s0); G.B.shells.push(sh2); } } }
 function tick(dt) {
+  if (G.paused) return;
   if (G.phase === 'won' || G.phase === 'lost') {
     G.nextT = (G.nextT || 0) - dt;
     if (G.nextT <= 0) { if (G.phase === 'won' && G.stageIdx < 5) startGame(G.stageIdx + 1); else if (G.phase === 'lost') { recordRun(false); startGame(G.stageIdx); } else { recordRun(true); if (G.meta) { G.meta.ember += 5; saveMeta(); } G.cycle = (G.cycle || 0) + 1; startGame(0); } }
@@ -9255,7 +9262,7 @@ function uiInit() {
     b.dataset.k = k; onTap(b, () => { UI.buildKind = UI.buildKind === k ? null : k; uiRefresh(); });
     UI.bar.appendChild(b);
   }
-  const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb';
+  const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb'; bw.id = 'wavebtn';
   // Wave button: while a wave is spawning, each tap stacks the next wave on top (no count limit, never onto a boss wave);
   // while waiting for the next wave, a tap calls it early. Gold bonus only for the first stack / early call.
   onTap(bw, () => { if (G.phase !== 'play') return;
@@ -9269,12 +9276,13 @@ function uiInit() {
   onTap(document.getElementById('startbtn'), () => { if (UI.started) return; UI.started = true; try { AU.unlock(); AU.play('uiClick'); } catch (e) {} try { efxInit(); } catch (e) {} UI.title.style.display = 'none'; startGame(0); });
   // AI commander toggle (default off = manual command)
   UI.aibtn = document.getElementById('aibtn');
-  onTap(UI.aibtn, () => { G.ai = !G.ai; if (G.ai) G.aiT = 0; uiRefresh(); });
+  onTap(UI.aibtn, () => { G.ai = !G.ai; if (G.ai) G.aiT = 0; try { localStorage.setItem('ew_ai', G.ai ? '1' : '0'); } catch (e) {} uiRefresh(); });
   // Mute toggle (persisted)
   // Speed toggle: cycles 1x -> 2x -> 3x -> 1x; game logic stays fixed-step (tick(1/60)), only steps-per-frame scale.
   UI.spd = document.getElementById('spdbtn');
   onTap(UI.spd, () => { G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
   onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
+  onTap(document.getElementById('pausebtn'), () => { G.paused = !G.paused; const pb = document.getElementById('pausebtn'); pb.textContent = G.paused ? '▶ 재개' : '⏸ 정지'; pb.classList.toggle('on', G.paused); document.getElementById('pauseov').classList.toggle('on', G.paused); const wb = document.getElementById('wavebtn'); if (wb) { wb.disabled = G.paused; wb.style.opacity = G.paused ? .4 : 1; } });
   onTap(document.getElementById('dexbtn'), () => { UI.dexTab = UI.dexTab || 'tower'; dexRender(); document.getElementById('dex').classList.add('on'); });
   if (!G.meta) G.meta = loadMeta(); updateTitle();
   onTap(document.getElementById('shopbtn'), () => { shopRender(); document.getElementById('shop').classList.add('on'); });
@@ -9468,7 +9476,7 @@ function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
   G.nextQ = buildWave(1, si + (G.cycle || 0) * 6); G.nextPreview = summarizeQ(G.nextQ);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
-  Object.assign(G, { phase: 'play', t: 0, gold: Math.round((300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0)) * (G.challenge === 'poor' ? .5 : 1)), lives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
+  Object.assign(G, { phase: 'play', t: 0, gold: Math.round((300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0)) * (G.challenge === 'poor' ? .5 : 1)), lives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: (() => { try { return localStorage.getItem('ew_ai') === '1'; } catch (e) { return false; } })(), waveLeaks: 0, meteorCd: 0, meteorArmed: false });
   if (G.challenge && si === 0) { const cd = CHAL_DEFS.find(c => c.id === G.challenge); uiBanner('도전: ' + (cd ? cd.name : '')); } else uiBanner(STAGES[si].name); uiRefresh();
 }
 
