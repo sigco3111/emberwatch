@@ -62,6 +62,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #meteorbtn.armed{background:#d86030;border-color:#fff;box-shadow:0 0 18px #ffb070}
 #selbar{position:fixed;z-index:5;bottom:calc(52px + env(safe-area-inset-bottom));left:0;right:0;display:none;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 8px}
 #selbar .tb{padding:6px 8px;font-size:12px;min-height:38px}
+#langbox{margin-top:14px}#langbox .dtb.on{border-color:#ffd9a0;background:linear-gradient(#7a3a22,#4a2416)}
 #tbtns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap;padding:0 16px}
 .dmgf{position:fixed;left:0;top:0;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;font-weight:bold;text-shadow:0 1px 2px #000,0 0 6px #000;z-index:5;white-space:nowrap;will-change:transform,opacity}
 #bossbar{display:none;position:fixed;top:150px;left:50%;transform:translateX(-50%);width:78%;max-width:420px;z-index:5;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;text-align:center}
@@ -93,7 +94,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="pausebtn" style="position:fixed;z-index:6;top:104px;left:196px;touch-action:manipulation;min-width:70px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:12px;padding:6px 4px">⏸ 정지</button>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
 <div id="banner"></div>
-<div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><div id="tbtns"><button id="shopbtn" class="dtb">🛒 잔불 상점</button> <button id="dashbtn" class="dtb">📊 기록</button> <button id="chalbtn" class="dtb">🎯 도전</button></div><p id="emberline" style="margin-top:26px"></p><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
+<div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><div id="langbox"><button id="langko" class="dtb">한국어</button> <button id="langen" class="dtb">EN</button></div><div id="tbtns"><button id="shopbtn" class="dtb">🛒 잔불 상점</button> <button id="dashbtn" class="dtb">📊 기록</button> <button id="chalbtn" class="dtb">🎯 도전</button></div><p id="emberline" style="margin-top:26px"></p><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
 <script>var THREE=(function(){/**
  * @license
  * Copyright 2010-2024 Three.js Authors
@@ -6749,6 +6750,44 @@ const TOWER_KINDS = Object.keys(TOWERS);
 // Meteor is a free, cooldown-only active skill (no gold, no build slot). Values: see report.
 const METEOR = { cd: 40, R: 3.6, T: 1.15, dmg: 300, perWave: 30, edge: .3 };
 
+// KO/EN language support. Choice persists in localStorage ew_lang; switching reloads the page.
+const LANG = (() => { try { return localStorage.getItem('ew_lang') || 'ko'; } catch (e) { return 'ko'; } })();
+const T = (ko, en) => LANG === 'en' ? en : ko;
+const T2 = T; // alias for scopes where a local T (tower def) shadows the helper
+function setLang(l) { try { localStorage.setItem('ew_lang', l); } catch (e) {} location.reload(); }
+const TOW_EN = { arrow: 'Hunter', cannon: 'Cannon', frost: 'Frost Spire', spire: 'Spire', ballista: 'Ballista', tesla: 'Tesla', alch: 'Alchemist', drum: 'War Drum', exec: 'Executioner' };
+const TN = k => LANG === 'en' ? TOW_EN[k] : TOWERS[k].name;
+const MON_EN = { crawler: 'Crawler', spider: 'Spider', ghoul: 'Ghoul', bat: 'Bat', necro: 'Necro', brute: 'Brute', golem: 'Golem', armored: 'Armored Orc', splitter: 'Slime', blob: 'Blob', shaman: 'Shaman', boss: 'Boss' };
+const MN = k => LANG === 'en' ? (MON_EN[k] || k) : (MON_KO[k] || k);
+const BOSS_EN = ['The Buried King', 'Sand Tyrant', 'Night Maw', 'Frost Jotun', 'Brood Queen', 'Cinder Colossus'];
+const BN = i => LANG === 'en' ? BOSS_EN[i] : BOSS_KO[i];
+const TOWER_DESC_EN = { arrow: 'Rapid arrows', cannon: 'Splash shells', frost: 'Slows enemies', spire: 'Poison DoT', ballista: 'Long-range multi-bolts', tesla: 'Chain lightning', alch: 'Bounty bonus aura', drum: 'Nearby tower haste aura', exec: 'Executes low-HP enemies' };
+const TDESC = k => LANG === 'en' ? TOWER_DESC_EN[k] : TOWER_DESC_KO[k];
+const AWAKE_EN = { arrow: '2-shot volley', cannon: 'Splash +50%', frost: '40% freeze chance', spire: 'Poison dmg 1.8x', ballista: 'Piercing bolts', tesla: 'Chain +2', alch: 'Aura 1.5x', drum: 'Haste aura 1.5x', exec: 'Execute at 50% HP, mult +1' };
+const AWK = k => LANG === 'en' ? AWAKE_EN[k] : AWAKE_KO[k];
+const TARGET_MODES = () => LANG === 'en' ? ['First', 'Strong', 'Close', 'Last'] : ['선두', '강적', '근접', '후방'];
+const STATIC_EN = {
+  startbtn: 'START', menubtn: '☰ MENU', pausebtn: '⏸ PAUSE', mutebtn: '🔊 Sound',
+  rotl: '◀ Rotate', rotr: 'Rotate ▶', dexbtn: '📖 Codex', quitbtn: '🏠 Quit to Title', menuclose: 'Resume ▶',
+  dext1: 'Towers', dext2: 'Monsters', dexclose: 'Close ✕', shopclose: 'Close ✕', dashclose: 'Close ✕', chalclose: 'Close ✕',
+  modebtn: 'Target', upgbtn: 'Upgrade', awkbtn: 'Awaken', sellbtn: 'Sell', movebtn: 'Move',
+  shopbtn: '🛒 Ember Shop', dashbtn: '📊 Records', chalbtn: '🎯 Challenges'
+};
+function applyLangStatic() {
+  const ko = document.getElementById('langko'), en = document.getElementById('langen');
+  if (ko) { ko.onclick = () => setLang('ko'); ko.classList.toggle('on', LANG === 'ko'); }
+  if (en) { en.onclick = () => setLang('en'); en.classList.toggle('on', LANG === 'en'); }
+  if (LANG !== 'en') return;
+  for (const id in STATIC_EN) { const el = document.getElementById(id); if (el) el.textContent = STATIC_EN[id]; }
+  const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+  set('#shop #dexhead b', '🛒 Ember Shop');
+  set('#dash #dexhead b', '📊 Records');
+  set('#chal #dexhead b', '🎯 Challenge Mode');
+  set('#menu #dexhead b', '☰ MENU');
+  set('#credit', 'Tower models: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (both CC BY 4.0, modified)');
+}
+document.addEventListener('DOMContentLoaded', applyLangStatic);
+
 // Vendor: Cinderwatch (c) kevintngo, MIT License (see CINDERWATCH-LICENSE-MIT.txt).
 // Math/rng/color utils from src/00-util.js (rnd/rr dropped: name kept free for game code).
 const PI = Math.PI, TAU = Math.PI * 2, HPI = Math.PI / 2;
@@ -8618,7 +8657,7 @@ function startWave(stacked) {
   if (!stacked) { G.waveKills = 0; G.waveTotal = 0; }
   G.waveTotal = (G.waveTotal || 0) + nq.length;
   G.spawning = true; G.bossWave = G.k === 5; G.trickle = 6; G.trickleN = 0;
-  uiBanner(G.bossWave ? '웨이브 ' + waveNumber() + ' · 보스' : '웨이브 ' + waveNumber() + (stacked ? ' · 연속' : ''));
+  uiBanner(G.bossWave ? T('웨이브 ', 'Wave ') + waveNumber() + T(' · 보스', ' · BOSS') : T('웨이브 ', 'Wave ') + waveNumber() + (stacked ? T(' · 연속', ' · stacked') : ''));
 }
 function endWave() {
   const l = G.waveLeaks || 0;
@@ -8630,12 +8669,12 @@ function endWave() {
   if (G.bossWave) {
     G.score = (G.score || 0) + 500 + G.lives * 50;
     if (G.meta) { grantAch('first_win'); if (G.lives >= G.maxLives) grantAch('flawless'); }
-    if (G.challenge && G.meta) { const c = G.meta.challenges[G.challenge] = G.meta.challenges[G.challenge] || {}; if (!c.cleared) { c.cleared = true; G.meta.ember += 8; uiBanner('도전 클리어 · 잔불 +8'); } G._chCleared = G.challenge; G.challenge = null; saveMeta(); }
+    if (G.challenge && G.meta) { const c = G.meta.challenges[G.challenge] = G.meta.challenges[G.challenge] || {}; if (!c.cleared) { c.cleared = true; G.meta.ember += 8; uiBanner(T('도전 클리어 · 잔불 +8', 'Challenge clear · Ember +8')); } G._chCleared = G.challenge; G.challenge = null; saveMeta(); }
     G.phase = 'won'; G.nextT = 4.5;
     const _tKey = (G.challenge || G._chCleared) ? 'c_' + (G._chCleared || G.challenge) : 's' + G.stageIdx, _tNow = Math.round(G.stageT || 0);
     if (G.meta) { G.meta.bestT = G.meta.bestT || {}; const _pb = G.meta.bestT[_tKey]; if (!_pb || _tNow < _pb) G.meta.bestT[_tKey] = _tNow; saveMeta(); }
     G.lastClearT = _tNow; G.lastBestT = G.meta && G.meta.bestT ? G.meta.bestT[_tKey] : _tNow;
-    uiBanner((G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어 · 잠시 후 다음 스테이지로 이동') + '\n클리어 ' + fmtT(_tNow) + (_tNow >= G.lastBestT ? ' · 최단 ' + fmtT(G.lastBestT) : ' · 신기록!'));
+    uiBanner((G.stageIdx >= 5 ? T('승리 · 감시는 계속된다', 'Victory · the watch continues') : T('스테이지 클리어 · 잠시 후 다음 스테이지로 이동', 'Stage clear · on to the next stage')) + '\n' + T('클리어 ', 'Clear ') + fmtT(_tNow) + (_tNow >= G.lastBestT ? T(' · 최단 ', ' · best ') + fmtT(G.lastBestT) : T(' · 신기록!', ' · new record!')));
   }
 }
 const MON_GLB = { crawler: 'cute_Crab', spider: 'um3_GreenSpikyBlob', ghoul: 'cute_Cthulhu', bat: 'cute_Bat', necro: 'cute_Skull', brute: 'um3_Orc', golem: 'cute_Cyclops', armored: 'um3_Orc', splitter: 'um3_GreenSpikyBlob', blob: 'um3_GreenSpikyBlob', shaman: 'cute_Cthulhu' };
@@ -8644,7 +8683,7 @@ const GLB_CAP = 34;
 function spawnMonster(e) {
   const B = G.B;
   { const sk = e.boss ? 'boss' + B.stage.biome : e.type; if (!G.seen) { try { G.seen = JSON.parse(localStorage.getItem('ew_seen') || '{}'); } catch (e2) { G.seen = {}; } } if (!G.seen[sk]) { G.seen[sk] = 1; try { localStorage.setItem('ew_seen', JSON.stringify(G.seen)); } catch (e2) {} } }
-  let d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0, name: BOSS_KO[B.stage.biome] }) : ROSTER[e.type];
+  let d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0, name: BN(B.stage.biome) }) : ROSTER[e.type];
   d = Object.assign({}, d, { sp: d.sp * (1 + .06 * G.level + .02 * (G.k - 1)) });
   if (G.challenge === 'swift') d = Object.assign({}, d, { sp: d.sp * 1.4 });
   const hp = d.hp * e.hpMul;
@@ -8748,7 +8787,7 @@ function hitMonster(m, dmg, slowK, dot, dotT, direct) {
     fxText(m.x, m.y + (m.def.r * 2 + 1.2), m.z, '+' + bt + '◆', '#ffd050');
     if (m.def.split) { for (let i = 0; i < (m.def.splitN || 2); i++) { spawnMonster({ t: 0, type: m.def.split, hpMul: m.maxhp * .3 / (ROSTER[m.def.split] ? ROSTER[m.def.split].hp : 30) }); const c = G.B.mons[G.B.mons.length - 1]; c.s = Math.min(.999, m.s + i * .004); } }
     if (m.dotT > 0 && m.dot > 0) { let bt2 = null, bd2 = 3.5; for (const a of G.B.mons) { if (a === m || a.dead || a.boss) continue; const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < bd2) { bd2 = d; bt2 = a; } } if (bt2) { bt2.dot = Math.max(bt2.dot || 0, m.dot); bt2.dotT = Math.max(bt2.dotT, 2); fxSpawn(bt2.x, bt2.y + .6, bt2.z, 0x50ff70, .8, .5, 1); } }
-    if (m.boss) { const left = G.B.mons.filter(x => !x.dead).length + G.queue.length; uiBanner(left ? '보스 처치 · 남은 적 ' + left + '마리를 정리하면 스테이지 클리어' : '보스 처치'); }
+    if (m.boss) { const left = G.B.mons.filter(x => !x.dead).length + G.queue.length; uiBanner(left ? T('보스 처치 · 남은 적 ', 'Boss down · kill the remaining ') + left + T('마리를 정리하면 스테이지 클리어', ' to clear the stage') : T('보스 처치', 'Boss down')); }
     G.score = (G.score || 0) + m.def.bounty;
     AU.play(m.boss ? 'bossDie' : ({ crawler: 'squelch', spider: 'squelch', ghoul: 'boneRattle', bat: 'batScreech', necro: 'boneRattle' })[m.type] || 'footmanDie', 0, .8);
     if (m.inst && m.mixer) { m.dieT = .8; glbPlay(m.inst, ['Death', 'death'], true); }
@@ -8996,7 +9035,7 @@ function tick(dt) {
     if (m.boss) _sk = Math.min(_sk, .5); else if (m.def.armor) _sk = Math.min(_sk, .6); else _sk = Math.min(_sk, .85);
     const sp = Math.max(m.def.sp * .25, m.def.sp * (1 - _sk));
     m.s += sp * dt / B.len;
-    if (m.s >= 1) { B.mons.splice(i, 1); E.scene.remove(m.mesh); AU.play('leak', 0, .9); CAM.shake = Math.min(1, (CAM.shake || 0) + (m.boss ? .8 : .3)); G.waveLeaks = (G.waveLeaks || 0) + 1; if (m.boss) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner('보스를 막지 못했습니다'); continue; } G.lives--; if (G.lives <= 0) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner('본거지 함락'); } continue; }
+    if (m.s >= 1) { B.mons.splice(i, 1); E.scene.remove(m.mesh); AU.play('leak', 0, .9); CAM.shake = Math.min(1, (CAM.shake || 0) + (m.boss ? .8 : .3)); G.waveLeaks = (G.waveLeaks || 0) + 1; if (m.boss) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner(T('보스를 막지 못했습니다', 'The boss broke through')); continue; } G.lives--; if (G.lives <= 0) { G.lives = 0; G.phase = 'lost'; G.nextT = 4.5; uiBanner(T('본거지 함락', 'The keep has fallen')); } continue; }
     const p = B.posAt(m.s);
     m.x = p.x; m.y = p.y + m.y0 + (m.def.fly ? 0 : Math.abs(Math.sin(G.t * 7 + m.ph)) * .12); m.z = p.z;
     m.mesh.position.set(p.x, m.y, p.z);
@@ -9271,21 +9310,21 @@ function uiInit() {
   UI.hud.style.display = 'flex';
   for (const k of TOWER_KINDS) {
     const T = TOWERS[k], b = document.createElement('button');
-    b.className = 'tb'; b.textContent = T.name + ' ' + T.cost[0];
+    b.className = 'tb'; b.textContent = TN(k) + ' ' + T.cost[0];
     b.dataset.k = k; onTap(b, () => { UI.buildKind = UI.buildKind === k ? null : k; uiRefresh(); });
     UI.bar.appendChild(b);
   }
-  const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb'; bw.id = 'wavebtn';
+  const bw = document.createElement('button'); bw.textContent = T('웨이브 소환', 'CALL WAVE'); bw.className = 'tb'; bw.id = 'wavebtn';
   // Wave button: while a wave is spawning, each tap stacks the next wave on top (no count limit, never onto a boss wave);
   // while waiting for the next wave, a tap calls it early. Gold bonus only for the first stack / early call.
   onTap(bw, () => { if (G.phase !== 'play') return;
-    if (G.spawning) { if (G.bossWave || (G.k % 5 + 1) === 5) { uiBanner('보스 웨이브 전에는 쌓을 수 없음'); return; }
+    if (G.spawning) { if (G.bossWave || (G.k % 5 + 1) === 5) { uiBanner(T('보스 웨이브 전에는 쌓을 수 없음', 'Cannot stack before a boss wave')); return; }
       if (G.stacked < 1) G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); }
     else if (G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } });
   UI.bar.appendChild(bw);
   const md = document.getElementById('modebtn');
   onTap(md, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } });
-  try { const bw = +localStorage.getItem('ew_best') || 0; if (bw > 0) document.querySelector('#title p').textContent = '엠버워치 — 불씨의 감시 · 최고 웨이브 ' + bw; } catch (e) {}
+  try { const bw = +localStorage.getItem('ew_best') || 0; if (bw > 0) document.querySelector('#title p').textContent = T('엠버워치 — 불씨의 감시 · 최고 웨이브 ', 'Emberwatch — Watch of the Embers · best wave ') + bw; } catch (e) {}
   onTap(document.getElementById('startbtn'), () => { if (UI.started) return; UI.started = true; try { AU.unlock(); AU.play('uiClick'); } catch (e) {} try { efxInit(); } catch (e) {} UI.title.style.display = 'none'; startGame(0); });
   // AI commander toggle (default off = manual command)
   UI.aibtn = document.getElementById('aibtn');
@@ -9295,11 +9334,11 @@ function uiInit() {
   UI.spd = document.getElementById('spdbtn');
   onTap(UI.spd, () => { if (G.paused) { setPaused(false); return; } G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
   onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
-  const setPaused = v => { G.paused = v; const pb = document.getElementById('pausebtn'); pb.textContent = v ? '▶ 재개' : '⏸ 정지'; pb.classList.toggle('on', v); UI.spd.textContent = v ? '⏸ x0' : '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', v || G.speed > 1); const wb = document.getElementById('wavebtn'); if (wb) { wb.disabled = v; wb.style.opacity = v ? .4 : 1; } };
+  const setPaused = v => { G.paused = v; const pb = document.getElementById('pausebtn'); pb.textContent = v ? T('▶ 재개', '▶ RESUME') : T('⏸ 정지', '⏸ PAUSE'); pb.classList.toggle('on', v); UI.spd.textContent = v ? '⏸ x0' : '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', v || G.speed > 1); const wb = document.getElementById('wavebtn'); if (wb) { wb.disabled = v; wb.style.opacity = v ? .4 : 1; } };
   onTap(document.getElementById('pausebtn'), () => setPaused(!G.paused));
   onTap(document.getElementById('menubtn'), () => { G._menuWasPaused = G.paused; setPaused(true); document.getElementById('menu').classList.add('on'); });
   onTap(document.getElementById('menuclose'), () => { document.getElementById('menu').classList.remove('on'); setPaused(!!G._menuWasPaused); });
-  onTap(document.getElementById('quitbtn'), () => { if (confirm('타이틀로 나가시겠습니까? (진행 중인 게임은 저장되지 않습니다)')) location.reload(); });
+  onTap(document.getElementById('quitbtn'), () => { if (confirm(T('타이틀로 나가시겠습니까? (진행 중인 게임은 저장되지 않습니다)', 'Quit to title? (the current run is not saved)'))) location.reload(); });
   const placeRot = () => { const w = window.innerWidth >= 768, rl = document.getElementById('rotl'), rr = document.getElementById('rotr'), ml = document.querySelector('#menu .mlist');
     if (w) { if (rl.parentElement !== document.body) { document.body.appendChild(rl); document.body.appendChild(rr); } rl.classList.add('rotfixed'); rr.classList.add('rotfixed'); }
     else { if (ml && !ml.contains(rl)) { const db = document.getElementById('dexbtn'); ml.insertBefore(rl, db); ml.insertBefore(rr, db); } rl.classList.remove('rotfixed'); rr.classList.remove('rotfixed'); } };
@@ -9318,7 +9357,7 @@ function uiInit() {
   onTap(document.getElementById('rotr'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) + HPI; CAM.manHold = 3.5; });
   UI.mute = document.getElementById('mutebtn');
   let m0 = false; try { m0 = localStorage.getItem('ew_muted') === '1'; } catch (e) {}
-  const setMute = (m) => { AU.setMuted(m); UI.mute.textContent = m ? '🔇 음소거' : '🔊 소리'; UI.mute.classList.toggle('on', m); try { localStorage.setItem('ew_muted', m ? '1' : '0'); } catch (e) {} };
+  const setMute = (m) => { AU.setMuted(m); UI.mute.textContent = m ? T('🔇 음소거', '🔇 Muted') : T('🔊 소리', '🔊 Sound'); UI.mute.classList.toggle('on', m); try { localStorage.setItem('ew_muted', m ? '1' : '0'); } catch (e) {} };
   setMute(m0);
   onTap(UI.mute, () => { try { AU.unlock(); } catch (e) {} setMute(!AU.muted); });
   UI.vol = document.getElementById('vol');
@@ -9339,13 +9378,13 @@ function uiInit() {
   onTap(UI.meteor, () => {
     if (G.phase !== 'play' || G.meteorCd > 0) return;
     G.meteorArmed = !G.meteorArmed; UI.buildKind = null;
-    if (G.meteorArmed) uiBanner('메테오: 떨어뜨릴 곳을 탭'); uiRefresh();
+    if (G.meteorArmed) uiBanner(T('메테오: 떨어뜨릴 곳을 탭', 'Meteor: tap where to drop it')); uiRefresh();
   });
   UI.upg = document.getElementById('upgbtn'); UI.sell = document.getElementById('sellbtn');
   onTap(UI.upg, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) upgradeTower(p.tower), uiRefresh(); });
   onTap(document.getElementById('awkbtn'), () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p && !p.tower.awake) { awakenTower(p.tower); uiRefresh(); } });
   onTap(UI.sell, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { sellTower(p.tower); uiRefresh(); } });
-  onTap(document.getElementById('movebtn'), () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { UI.moveSrc = UI.moveSrc === p ? null : p; uiBanner(UI.moveSrc ? '이동할 위치의 빈 패드를 탭' : ''); uiRefresh(); } });
+  onTap(document.getElementById('movebtn'), () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { UI.moveSrc = UI.moveSrc === p ? null : p; uiBanner(UI.moveSrc ? T('이동할 위치의 빈 패드를 탭', 'Tap an empty pad to move there') : ''); uiRefresh(); } });
 }
 function pickPad(cx, cy) {
   // Pads sit on voxel terrain (y ~ 2-3), so intersect the ray with each pad's own height plane.
@@ -9375,52 +9414,52 @@ function uiBanner(txt) {
   clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.classList.remove('pop'), 2400);
 }
 const ACH_DEFS = [
-  { id: 'first_win', name: '첫 클리어', desc: '스테이지를 처음 클리어', ember: 2 },
-  { id: 'boss1', name: '거인 사냥꾼', desc: '보스 첫 처치', ember: 2 },
-  { id: 'wave10', name: '10웨이브 돌파', desc: '웨이브 10 도달', ember: 2 },
-  { id: 'wave20', name: '20웨이브 돌파', desc: '웨이브 20 도달', ember: 3 },
-  { id: 'kills100', name: '백인 처치', desc: '누적 처치 100', ember: 2 },
-  { id: 'kills1000', name: '천인 처치', desc: '누적 처치 1000', ember: 5 },
-  { id: 'gold5000', name: '황금 손', desc: '누적 획득 골드 5000', ember: 3 },
-  { id: 'flawless', name: '무결 방어', desc: '노누출 스테이지 클리어', ember: 3 },
+  { id: 'first_win', name: T('첫 클리어', 'First Clear'), desc: T('스테이지를 처음 클리어', 'Clear a stage for the first time'), ember: 2 },
+  { id: 'boss1', name: T('거인 사냥꾼', 'Giant Slayer'), desc: T('보스 첫 처치', 'Kill your first boss'), ember: 2 },
+  { id: 'wave10', name: T('10웨이브 돌파', 'Wave 10'), desc: T('웨이브 10 도달', 'Reach wave 10'), ember: 2 },
+  { id: 'wave20', name: T('20웨이브 돌파', 'Wave 20'), desc: T('웨이브 20 도달', 'Reach wave 20'), ember: 3 },
+  { id: 'kills100', name: T('백인 처치', 'Hundred Kills'), desc: T('누적 처치 100', '100 total kills'), ember: 2 },
+  { id: 'kills1000', name: T('천인 처치', 'Thousand Kills'), desc: T('누적 처치 1000', '1000 total kills'), ember: 5 },
+  { id: 'gold5000', name: T('황금 손', 'Golden Hand'), desc: T('누적 획득 골드 5000', '5000 total gold earned'), ember: 3 },
+  { id: 'flawless', name: T('무결 방어', 'Flawless Defense'), desc: T('노누출 스테이지 클리어', 'Clear a stage with no leaks'), ember: 3 },
 ];
 const SHOP_DEFS = [
-  { id: 'gold', name: '시작 골드 +50', desc: '매 게임 시작 골드가 영구 +50', max: 5, base: 2 },
-  { id: 'lives', name: '최대 생명 +1', desc: '매 게임 최대 생명이 영구 +1', max: 5, base: 5 },
+  { id: 'gold', name: T('시작 골드 +50', 'Starting gold +50'), desc: T('매 게임 시작 골드가 영구 +50', 'Permanent +50 starting gold each run'), max: 5, base: 2 },
+  { id: 'lives', name: T('최대 생명 +1', 'Max lives +1'), desc: T('매 게임 최대 생명이 영구 +1', 'Permanent +1 max lives each run'), max: 5, base: 5 },
 ];
 function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.challenges = m.challenges || {}; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.bestT = m.bestT || {}; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
 function saveMeta() { try { localStorage.setItem('ew_meta', JSON.stringify(G.meta)); } catch (e) {} }
-function grantAch(id) { const d = ACH_DEFS.find(a => a.id === id); if (!d || !G.meta || G.meta.achievements[id]) return; G.meta.achievements[id] = Date.now(); G.meta.ember += d.ember; saveMeta(); uiBanner('업적 달성: ' + d.name + ' (잔불 +' + d.ember + ')'); }
+function grantAch(id) { const d = ACH_DEFS.find(a => a.id === id); if (!d || !G.meta || G.meta.achievements[id]) return; G.meta.achievements[id] = Date.now(); G.meta.ember += d.ember; saveMeta(); uiBanner(T('업적 달성: ', 'Achievement: ') + d.name + T(' (잔불 +', ' (Ember +') + d.ember + ')'); }
 function recordRun(win) { const m = G.meta; if (!m) return; m.games++; if (win) m.wins++; const wn = waveNumber(); if (wn > m.bestWave) m.bestWave = wn; if ((G.cycle || 0) > m.bestCycle) m.bestCycle = G.cycle || 0; if (G.challenge) { const cc = m.challenges[G.challenge] = m.challenges[G.challenge] || {}; if (wn > (cc.bestWave || 0)) cc.bestWave = wn; } m.history.push({ w: wn, c: G.cycle || 0, k: G.gameKills || 0, g: G.gameGold || 0, win: !!win }); if (m.history.length > 10) m.history = m.history.slice(-10); saveMeta(); }
 function shopRender() { const m = G.meta;
-  let h = '<div class="dexcard" style="grid-column:1/-1"><b>보유 잔불 ◆' + m.ember + '</b><br><span style="opacity:.8">획득: 웨이브 노누출 +1 · 보스 처치 +3 · 스테이지 클리어 +5 · 업적 달성</span></div>';
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>' + T('보유 잔불 ◆', 'Ember ◆') + m.ember + '</b><br><span style="opacity:.8">' + T('획득: 웨이브 노누출 +1 · 보스 처치 +3 · 스테이지 클리어 +5 · 업적 달성', 'Earn: no-leak wave +1 · boss kill +3 · stage clear +5 · achievements') + '</span></div>';
   for (const d of SHOP_DEFS) { const lv = m.upgrades[d.id] || 0, cost = d.base * (lv + 1), mx = lv >= d.max;
-    h += '<div class="dexcard"><b>' + d.name + '</b> <span style="float:right">Lv ' + lv + '/' + d.max + '</span><br><span style="opacity:.8">' + d.desc + '</span><br>' + (mx ? '<b style="color:#e87038">MAX</b>' : '<button class="dtb shopbuy" data-id="' + d.id + '"' + (m.ember < cost ? ' disabled style="opacity:.4"' : '') + '>구매 ◆' + cost + '</button>') + '</div>'; }
+    h += '<div class="dexcard"><b>' + d.name + '</b> <span style="float:right">Lv ' + lv + '/' + d.max + '</span><br><span style="opacity:.8">' + d.desc + '</span><br>' + (mx ? '<b style="color:#e87038">MAX</b>' : '<button class="dtb shopbuy" data-id="' + d.id + '"' + (m.ember < cost ? ' disabled style="opacity:.4"' : '') + '>' + T('구매 ◆', 'Buy ◆') + cost + '</button>') + '</div>'; }
   document.getElementById('shoplist').innerHTML = h;
   document.querySelectorAll('.shopbuy').forEach(b => b.onclick = () => { const d = SHOP_DEFS.find(x => x.id === b.dataset.id), lv = m.upgrades[d.id] || 0, cost = d.base * (lv + 1); if (m.ember < cost || lv >= d.max) return; m.ember -= cost; m.upgrades[d.id] = lv + 1; saveMeta(); shopRender(); updateTitle(); });
 }
 function dashRender() { const m = G.meta;
-  let h = '<div class="dexcard" style="grid-column:1/-1"><b>통계</b><br>플레이 ' + m.games + '회 · 클리어 ' + m.wins + '회 · 최고 웨이브 ' + m.bestWave + (m.bestCycle ? ' · 최고 사이클 ' + (m.bestCycle + 1) : '') + '<br>누적 처치 ' + m.totalKills + ' · 누적 골드 ' + m.totalGold + ' · 보유 잔불 ◆' + m.ember + '<br><span style="opacity:.85">도전: ' + CHAL_DEFS.map(c => ((m.challenges[c.id] || {}).cleared ? '🏅' : '▫️') + c.name).join(' · ') + '</span>';
-  h += '<br><span style="opacity:.85">스테이지 최단: ' + (STAGES.map((s, i) => m.bestT && m.bestT['s' + i] ? s.name + ' ' + fmtT(m.bestT['s' + i]) : null).filter(Boolean).join(' · ') || '기록 없음') + (m.bestT && CHAL_DEFS.some(c => m.bestT['c_' + c.id]) ? '<br>도전 최단: ' + CHAL_DEFS.map(c => m.bestT['c_' + c.id] ? c.name + ' ' + fmtT(m.bestT['c_' + c.id]) : null).filter(Boolean).join(' · ') : '') + '</span></div>';
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>' + T('통계', 'Stats') + '</b><br>' + T('플레이 ', 'Played ') + m.games + T('회 · 클리어 ', ' · Cleared ') + m.wins + T('회 · 최고 웨이브 ', ' · Best wave ') + m.bestWave + (m.bestCycle ? T(' · 최고 사이클 ', ' · Best cycle ') + (m.bestCycle + 1) : '') + '<br>' + T('누적 처치 ', 'Total kills ') + m.totalKills + T(' · 누적 골드 ', ' · Total gold ') + m.totalGold + T(' · 보유 잔불 ◆', ' · Ember ◆') + m.ember + '<br><span style="opacity:.85">' + T('도전: ', 'Challenges: ') + CHAL_DEFS.map(c => ((m.challenges[c.id] || {}).cleared ? '🏅' : '▫️') + c.name).join(' · ') + '</span>';
+  h += '<br><span style="opacity:.85">' + T('스테이지 최단: ', 'Stage bests: ') + (STAGES.map((s, i) => m.bestT && m.bestT['s' + i] ? s.name + ' ' + fmtT(m.bestT['s' + i]) : null).filter(Boolean).join(' · ') || T('기록 없음', 'no records')) + (m.bestT && CHAL_DEFS.some(c => m.bestT['c_' + c.id]) ? '<br>' + T('도전 최단: ', 'Challenge bests: ') + CHAL_DEFS.map(c => m.bestT['c_' + c.id] ? c.name + ' ' + fmtT(m.bestT['c_' + c.id]) : null).filter(Boolean).join(' · ') : '') + '</span></div>';
   if (m.history.length) { const mx = Math.max.apply(null, m.history.map(x => x.w).concat([1]));
-    h += '<div class="dexcard" style="grid-column:1/-1"><b>최근 ' + m.history.length + '게임</b><div id="hist">' + m.history.map(x => '<div class="hbar" style="height:' + Math.max(6, Math.round(90 * x.w / mx)) + 'px' + (x.win ? ';background:#e87038' : '') + '"></div>').join('') + '</div><div style="font-size:10px;opacity:.7">막대=도달 웨이브 · 주황=클리어</div></div>'; }
-  h += '<div class="dexcard" style="grid-column:1/-1"><b>업적 ' + Object.keys(m.achievements).length + '/' + ACH_DEFS.length + '</b><br>' + ACH_DEFS.map(a => (m.achievements[a.id] ? '🏆 <b>' + a.name + '</b>' : '🔒 <span style="opacity:.6">' + a.name + '</span>') + ' <span style="opacity:.7">— ' + a.desc + '</span>').join('<br>') + '</div>';
+    h += '<div class="dexcard" style="grid-column:1/-1"><b>' + T('최근 ', 'Last ') + m.history.length + T('게임', ' games') + '</b><div id="hist">' + m.history.map(x => '<div class="hbar" style="height:' + Math.max(6, Math.round(90 * x.w / mx)) + 'px' + (x.win ? ';background:#e87038' : '') + '"></div>').join('') + '</div><div style="font-size:10px;opacity:.7">' + T('막대=도달 웨이브 · 주황=클리어', 'bar=wave reached · orange=clear') + '</div></div>'; }
+  h += '<div class="dexcard" style="grid-column:1/-1"><b>' + T('업적 ', 'Achievements ') + Object.keys(m.achievements).length + '/' + ACH_DEFS.length + '</b><br>' + ACH_DEFS.map(a => (m.achievements[a.id] ? '🏆 <b>' + a.name + '</b>' : '🔒 <span style="opacity:.6">' + a.name + '</span>') + ' <span style="opacity:.7">— ' + a.desc + '</span>').join('<br>') + '</div>';
   document.getElementById('dashlist').innerHTML = h;
 }
 function chalRender() { const m = G.meta;
-  let h = '<div class="dexcard" style="grid-column:1/-1"><b>도전 모드</b><br><span style="opacity:.8">수정자가 걸린 단판 도전. 앰버 스테이지 보스를 잡으면 클리어(최초 잔불 +8).</span></div>';
-  if (!m.wins) { h += '<div class="dexcard locked" style="grid-column:1/-1"><b>🔒 잠김</b><br>스테이지를 1회 클리어하면 해금됩니다</div>'; }
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>' + T('도전 모드', 'Challenge Mode') + '</b><br><span style="opacity:.8">' + T('수정자가 걸린 단판 도전. 앰버 스테이지 보스를 잡으면 클리어(최초 잔불 +8).', 'One-off runs with modifiers. Kill the Amber stage boss to clear (+8 ember first time).') + '</span></div>';
+  if (!m.wins) { h += '<div class="dexcard locked" style="grid-column:1/-1"><b>🔒 ' + T('잠김', 'Locked') + '</b><br>' + T('스테이지를 1회 클리어하면 해금됩니다', 'Clear a stage once to unlock') + '</div>'; }
   else for (const c of CHAL_DEFS) { const st = m.challenges[c.id] || {};
-    h += '<div class="dexcard"><b>' + (st.cleared ? '🏅 ' : '') + c.name + '</b> <span style="float:right">' + (st.bestWave ? '최고 W' + st.bestWave : '-') + '</span><br><span style="opacity:.8">' + c.desc + '</span><br><button class="dtb chalstart" data-id="' + c.id + '">도전 시작</button></div>'; }
+    h += '<div class="dexcard"><b>' + (st.cleared ? '🏅 ' : '') + c.name + '</b> <span style="float:right">' + (st.bestWave ? T('최고 W', 'best W') + st.bestWave : '-') + '</span><br><span style="opacity:.8">' + c.desc + '</span><br><button class="dtb chalstart" data-id="' + c.id + '">' + T('도전 시작', 'Start') + '</button></div>'; }
   document.getElementById('challist').innerHTML = h;
   document.querySelectorAll('.chalstart').forEach(b => b.onclick = () => { G.challenge = b.dataset.id; document.getElementById('chal').classList.remove('on'); document.getElementById('startbtn').click(); });
 }
-function updateTitle() { const m = G.meta; if (!m) return; document.getElementById('emberline').textContent = (m.ember || m.games) ? ('잔불 ◆' + m.ember + ' · 최고 웨이브 ' + m.bestWave + ' · 클리어 ' + m.wins + '회') : ''; }
+function updateTitle() { const m = G.meta; if (!m) return; document.getElementById('emberline').textContent = (m.ember || m.games) ? (T('잔불 ◆', 'Ember ◆') + m.ember + T(' · 최고 웨이브 ', ' · Best wave ') + m.bestWave + T(' · 클리어 ', ' · Cleared ') + m.wins + T('회', '')) : ''; }
 const CHAL_DEFS = [
-  { id: 'onelife', name: '한 방 장판', desc: '생명 1개로 시작한다' },
-  { id: 'poor', name: '가난한 감시', desc: '시작 골드와 웨이브 보상이 절반' },
-  { id: 'swift', name: '속전속결', desc: '적 이동 속도 1.4배' },
-  { id: 'limited', name: '편성 제한', desc: '사냥꾼·빙결탑·대포만 건설 가능' },
+  { id: 'onelife', name: T('한 방 장판', 'One Life'), desc: T('생명 1개로 시작한다', 'Start with 1 life') },
+  { id: 'poor', name: T('가난한 감시', 'Poor Watch'), desc: T('시작 골드와 웨이브 보상이 절반', 'Starting gold and wave rewards halved') },
+  { id: 'swift', name: T('속전속결', 'Swift'), desc: T('적 이동 속도 1.4배', 'Enemies move 1.4x faster') },
+  { id: 'limited', name: T('편성 제한', 'Limited Arsenal'), desc: T('사냥꾼·빙결탑·대포만 건설 가능', 'Only Hunter, Frost and Cannon towers') },
 ];
 const AWAKE_KO = { arrow: '연사 2발', cannon: '범위 +50%', frost: '빙결 확률 40%', spire: '독 피해 1.8배', ballista: '관통탄', tesla: '연쇄 +2', alch: '오라 효율 1.5배', drum: '공속 오라 1.5배', exec: '처형 기준 50%·배율 +1' };
 const TOWER_DESC_KO = { arrow: '빠른 화살 연사', cannon: '범위 폭발탄', frost: '적 둔화', spire: '독 지속 피해', ballista: '장거리 다연발 볼트', tesla: '연쇄 번개', alch: '처치 골드 보너스 오라', drum: '주변 타워 공속 오라', exec: '체력 낮은 적 처형' };
@@ -9432,23 +9471,23 @@ function dexRender() {
     for (const k of TOWER_KINDS) { const T = TOWERS[k];
       const sw = (typeof DEX_THUMB !== 'undefined' && DEX_THUMB['tw_' + k]) ? '<img class="deximg" src="' + DEX_THUMB['tw_' + k] + '" alt="">' : '<span class="dexsw" style="background:#' + T.col.toString(16).padStart(6, '0') + '"></span>';
       let stat;
-      if (T.aura) stat = '오라 골드+' + Math.round(T.aura[0] * 100) + '%';
-      else if (T.aura2) stat = '오라 공속+' + Math.round(T.aura2[0] * 100) + '%';
-      else stat = '공격 ' + T.dmg[0] + ' · 사거리 ' + T.range[0] + (T.splash ? ' · 범위' : '') + (T.slow ? ' · 둔화' : '') + (T.dot ? ' · 독' : '') + (T.chain ? ' · 연쇄' + T.chain[0] : '') + (T.bolts && T.bolts[0] > 1 ? ' · ' + T.bolts[0] + '연발' : '');
-      const tgt = T.air && T.ground ? '대공+지상' : T.air ? '대공' : T.ground ? '지상' : '보조';
-      h += '<div class="dexcard"><b>' + sw + T.name + '</b> <span style="float:right">' + T.cost[0] + '◆</span><br>' + (TOWER_DESC_KO[k] || '') + '<br><span style="opacity:.8">' + stat + ' · ' + tgt + '</span><br><span style="opacity:.7">각성: ' + (AWAKE_KO[k] || '') + '</span></div>';
+      if (T.aura) stat = T2('오라 골드+', 'gold aura +') + Math.round(T.aura[0] * 100) + '%';
+      else if (T.aura2) stat = T2('오라 공속+', 'haste aura +') + Math.round(T.aura2[0] * 100) + '%';
+      else stat = T2('공격 ', 'dmg ') + T.dmg[0] + T2(' · 사거리 ', ' · range ') + T.range[0] + (T.splash ? T2(' · 범위', ' · splash') : '') + (T.slow ? T2(' · 둔화', ' · slow') : '') + (T.dot ? T2(' · 독', ' · poison') : '') + (T.chain ? T2(' · 연쇄', ' · chain ') + T.chain[0] : '') + (T.bolts && T.bolts[0] > 1 ? ' · ' + T.bolts[0] + T2('연발', ' bolts') : '');
+      const tgt = T.air && T.ground ? T2('대공+지상', 'air+ground') : T.air ? T2('대공', 'air') : T.ground ? T2('지상', 'ground') : T2('보조', 'support');
+      h += '<div class="dexcard"><b>' + sw + TN(k) + '</b> <span style="float:right">' + T.cost[0] + '◆</span><br>' + (TDESC(k) || '') + '<br><span style="opacity:.8">' + stat + ' · ' + tgt + '</span><br><span style="opacity:.7">' + T2('각성: ', 'Awaken: ') + (AWK(k) || '') + '</span></div>';
     }
   } else {
     const seen = G.seen || {};
     const keys = Object.keys(ROSTER).concat(['boss0', 'boss1', 'boss2', 'boss3', 'boss4', 'boss5']);
     for (const k of keys) {
       const isB = k.indexOf('boss') === 0;
-      if (!seen[k]) { h += '<div class="dexcard locked"><b>???</b><br>미발견</div>'; continue; }
+      if (!seen[k]) { h += '<div class="dexcard locked"><b>???</b><br>' + T2('미발견', 'Undiscovered') + '</div>'; continue; }
       const d = isB ? Object.assign({}, BOSSTATS[+k.slice(4)]) : ROSTER[k];
-      const name = isB ? (BOSS_KO[+k.slice(4)] || '보스') : (MON_KO[k] || k);
+      const name = isB ? (BN(+k.slice(4)) || T2('보스', 'Boss')) : MN(k);
       const sw = (typeof DEX_THUMB !== 'undefined' && DEX_THUMB['mon_' + k]) ? '<img class="deximg" src="' + DEX_THUMB['mon_' + k] + '" alt="">' : '<span class="dexsw" style="background:#' + d.col.toString(16).padStart(6, '0') + '"></span>';
-      const tr = [d.fly ? '비행' : '', d.armor ? '장갑 ' + d.armor : '', d.split ? '분열' : '', d.healR ? '주변 치유' : '', isB ? '보스' : ''].filter(Boolean).join(' · ');
-      h += '<div class="dexcard"><b>' + sw + name + '</b><br><span style="opacity:.8">체력 ' + Math.round(d.hp) + ' · 속도 ' + (d.sp || .85) + (d.bounty ? ' · 골드 ' + d.bounty : '') + (tr ? '<br>' + tr : '') + '</span></div>';
+      const tr = [d.fly ? T2('비행', 'flying') : '', d.armor ? T2('장갑 ', 'armor ') + d.armor : '', d.split ? T2('분열', 'splits') : '', d.healR ? T2('주변 치유', 'heals nearby') : '', isB ? T2('보스', 'boss') : ''].filter(Boolean).join(' · ');
+      h += '<div class="dexcard"><b>' + sw + name + '</b><br><span style="opacity:.8">' + T2('체력 ', 'HP ') + Math.round(d.hp) + T2(' · 속도 ', ' · speed ') + (d.sp || .85) + (d.bounty ? T2(' · 골드 ', ' · gold ') + d.bounty : '') + (tr ? '<br>' + tr : '') + '</span></div>';
     }
   }
   dl.innerHTML = h;
@@ -9463,27 +9502,27 @@ function uiRefresh() {
   document.getElementById('pips').innerHTML = pips;
   const kc = G.phase === 'play' && G.waveTotal && (G.spawning || (G.B && G.B.mons.length)) ? ' · ⚔' + Math.min(G.waveKills || 0, G.waveTotal) + '/' + G.waveTotal : '';
   let nx = '';
-  if (G.phase === 'play' && !G.spawning && G.nextPreview) { nx = ' · 다음: ' + Object.keys(G.nextPreview).map(k => (MON_KO[k] || k) + (G.nextPreview[k] > 1 ? 'x' + G.nextPreview[k] : '')).join(' '); }
-  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? ' 보스' : '') : G.phase === 'won' ? '스테이지 클리어' : '-') + kc + nx + ' · ' + (G.score || 0);
+  if (G.phase === 'play' && !G.spawning && G.nextPreview) { nx = T2(' · 다음: ', ' · next: ') + Object.keys(G.nextPreview).map(k => MN(k) + (G.nextPreview[k] > 1 ? 'x' + G.nextPreview[k] : '')).join(' '); }
+  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? T2(' 보스', ' BOSS') : '') : G.phase === 'won' ? T2('스테이지 클리어', 'STAGE CLEAR') : '-') + kc + nx + ' · ' + (G.score || 0);
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
   document.getElementById('selbar').style.display = selp ? 'flex' : 'none';
-  if (selp) document.getElementById('modebtn').textContent = '목표: ' + ['선두', '강적', '근접', '후방'][selp.tower.mode];
+  if (selp) document.getElementById('modebtn').textContent = T2('목표: ', 'Target: ') + TARGET_MODES()[selp.tower.mode];
   if (selp) {
     const T = TOWERS[selp.tower.kind];
-    document.getElementById('upgbtn').textContent = selp.tower.lvl >= 2 ? '강화 MAX' : '강화 ' + T.cost[selp.tower.lvl + 1] + '◆';
-    document.getElementById('sellbtn').textContent = '판매 +' + Math.floor(T.cost[selp.tower.lvl] * .7) + '◆';
-    document.getElementById('movebtn').textContent = UI.moveSrc === selp ? '취소' : '이동';
-    const ab = document.getElementById('awkbtn'); ab.style.display = (selp.tower.lvl >= 2 && !selp.tower.awake) ? '' : 'none'; ab.textContent = '각성 400◆';
+    document.getElementById('upgbtn').textContent = selp.tower.lvl >= 2 ? T2('강화 MAX', 'MAX') : T2('강화 ', 'Upgrade ') + T.cost[selp.tower.lvl + 1] + '◆';
+    document.getElementById('sellbtn').textContent = T2('판매 +', 'Sell +') + Math.floor(T.cost[selp.tower.lvl] * .7) + '◆';
+    document.getElementById('movebtn').textContent = UI.moveSrc === selp ? T2('취소', 'Cancel') : T2('이동', 'Move');
+    const ab = document.getElementById('awkbtn'); ab.style.display = (selp.tower.lvl >= 2 && !selp.tower.awake) ? '' : 'none'; ab.textContent = T2('각성 400◆', 'Awaken 400◆');
   }
   for (const b of UI.bar.querySelectorAll('button[data-k]')) { b.classList.toggle('on', UI.buildKind === b.dataset.k); b.style.display = (G.challenge === 'limited' && ['arrow', 'frost', 'cannon'].indexOf(b.dataset.k) < 0) ? 'none' : ''; }
   document.getElementById('selbar').style.bottom = (UI.bar.offsetHeight + 4) + 'px';
-  document.getElementById('aistate').textContent = G.ai ? 'AI 지휘관' : '직접 지휘';
+  document.getElementById('aistate').textContent = G.ai ? T2('AI 지휘관', 'AI Commander') : T2('직접 지휘', 'Manual');
   const boss = G.B && G.B.mons.find(m => m.boss && !m.dead);
   const bb = document.getElementById('bossbar');
-  if (boss) { bb.style.display = 'block'; document.getElementById('bossname').textContent = (boss.def.name || '보스'); document.getElementById('bossfill').style.width = Math.max(0, Math.round(100 * boss.hp / boss.maxhp)) + '%'; }
+  if (boss) { bb.style.display = 'block'; document.getElementById('bossname').textContent = (boss.def.name || T2('보스', 'Boss')); document.getElementById('bossfill').style.width = Math.max(0, Math.round(100 * boss.hp / boss.maxhp)) + '%'; }
   else bb.style.display = 'none';
   meteorUi();
-  UI.aibtn.textContent = G.ai ? '🤖 AI 지휘 ON' : '🤖 AI 지휘 OFF'; UI.aibtn.classList.toggle('on', !!G.ai);
+  UI.aibtn.textContent = G.ai ? T2('🤖 AI 지휘 ON', '🤖 AI ON') : T2('🤖 AI 지휘 OFF', '🤖 AI OFF'); UI.aibtn.classList.toggle('on', !!G.ai);
 }
 function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
   if (G.B) {
@@ -9499,7 +9538,7 @@ function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
   Object.assign(G, { phase: 'play', t: 0, gold: Math.round((300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0)) * (G.challenge === 'poor' ? .5 : 1)), lives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, stageT: 0, _chCleared: null, ai: (() => { try { return localStorage.getItem('ew_ai') === '1'; } catch (e) { return false; } })(), waveLeaks: 0, meteorCd: 0, meteorArmed: false });
-  if (G.challenge && si === 0) { const cd = CHAL_DEFS.find(c => c.id === G.challenge); uiBanner('도전: ' + (cd ? cd.name : '')); } else uiBanner(STAGES[si].name); uiRefresh();
+  if (G.challenge && si === 0) { const cd = CHAL_DEFS.find(c => c.id === G.challenge); uiBanner(T2('도전: ', 'Challenge: ') + (cd ? cd.name : '')); } else uiBanner(STAGES[si].name); uiRefresh();
 }
 
 // boot + frame
