@@ -23,9 +23,9 @@
 
 ## 스크린샷
 
-![타이틀](screenshots/emberwatch-title.png)
+![Patch 커버 W1](screenshots/emberwatch-cover-w1.png)
+
 ![게임플레이](screenshots/emberwatch-stage1.png)
-![잔불 상점](screenshots/emberwatch-shop.png)
 
 ## 플레이 방법
 
