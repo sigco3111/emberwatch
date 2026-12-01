@@ -8535,13 +8535,15 @@ function buildWave(k, level) {
   q.sort((a, b) => a.t - b.t);
   return q;
 }
+function summarizeQ(q) { const c = {}; for (const e of q) { if (e.boss) c.boss = (c.boss || 0) + 1; else c[e.type] = (c[e.type] || 0) + 1; } return c; }
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
   const wn = waveNumber(); if (wn > (G.best || 0)) { G.best = wn; try { localStorage.setItem('ew_best', wn); } catch (e) {} }
   AU.play(G.k === 5 ? 'hornBoss' : 'horn', 0, .9);
-  const off = stacked ? G.waveT : 0, nq = buildWave(G.k, G.level);
+  const off = stacked ? G.waveT : 0, nq = (G.nextQ && !stacked) ? G.nextQ : buildWave(G.k, G.level);
   for (const e of nq) { e.t += off; G.queue.push(e); }
   G.queue.sort((a, b) => a.t - b.t);
+  G.nextQ = buildWave(G.k % 5 + 1, G.level); G.nextPreview = summarizeQ(G.nextQ);
   if (!stacked) G.waveT = 0;
   if (stacked) G.stacked++;
   if (!stacked) { G.waveKills = 0; G.waveTotal = 0; }
@@ -9254,6 +9256,7 @@ function uiBanner(txt) {
   UI.banner.textContent = txt; UI.banner.classList.add('pop');
   clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.classList.remove('pop'), 2400);
 }
+const MON_KO = { crawler: '크롤러', spider: '거미', ghoul: '구울', bat: '박쥐', necro: '네크로', brute: '브루트', golem: '골렘', armored: '장갑오크', splitter: '슬라임', blob: '잔슬라임', shaman: '주술사', boss: '보스' };
 function uiRefresh() {
   document.getElementById('gold').textContent = Math.floor(G.gold);
   document.getElementById('lives').textContent = G.lives;
@@ -9262,7 +9265,9 @@ function uiRefresh() {
   for (let i = 1; i <= 5; i++) { const cur = G.phase === 'play' && i === G.k; pips += '<span class="' + (i === 5 ? 'boss' : (cur || (G.phase === 'play' && i < G.k) ? 'on' : '')) + '">' + (i === 5 ? '◆' : (cur || (G.phase === 'play' && i < G.k) ? '●' : '○')) + '</span>'; }
   document.getElementById('pips').innerHTML = pips;
   const kc = G.phase === 'play' && G.waveTotal && (G.spawning || (G.B && G.B.mons.length)) ? ' · ⚔' + Math.min(G.waveKills || 0, G.waveTotal) + '/' + G.waveTotal : '';
-  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? ' 보스' : '') : G.phase === 'won' ? '스테이지 클리어' : '-') + kc + ' · ' + (G.score || 0);
+  let nx = '';
+  if (G.phase === 'play' && !G.spawning && G.nextPreview) { nx = ' · 다음: ' + Object.keys(G.nextPreview).map(k => (MON_KO[k] || k) + (G.nextPreview[k] > 1 ? 'x' + G.nextPreview[k] : '')).join(' '); }
+  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? ' 보스' : '') : G.phase === 'won' ? '스테이지 클리어' : '-') + kc + nx + ' · ' + (G.score || 0);
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
   document.getElementById('selbar').style.display = selp ? 'flex' : 'none';
   if (selp) document.getElementById('modebtn').textContent = '목표: ' + ['선두', '강적', '근접', '후방'][selp.tower.mode];
@@ -9291,6 +9296,7 @@ function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
     E.scene.remove(G.B.group);
   }
   G.stageIdx = si; G.B = buildBoard(STAGES[si]);
+  G.nextQ = buildWave(1, si + (G.cycle || 0) * 6); G.nextPreview = summarizeQ(G.nextQ);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
   Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
