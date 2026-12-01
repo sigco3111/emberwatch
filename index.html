@@ -6730,7 +6730,7 @@ const BOSSES = [
 const TOWERS = {
   arrow: { name: '사냥꾼', cost: [50, 70, 95], range: [8, 8.8, 9.6], dmg: [10, 16, 24], rate: [.5, .46, .42], air: 1, ground: 1, col: 0x9a7a4a, desc: 'Fast arrows' },
   cannon: { name: '대포', cost: [80, 110, 150], range: [7, 7.6, 8.2], dmg: [30, 48, 70], rate: [2.2, 2.1, 2.0], splash: [2.4, 2.7, 3.0], air: 0, ground: 1, col: 0x5a5a62, desc: 'Splash shells' },
-  frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.5, .6, .7], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
+  frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.4, .5, .6], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
   spire: { name: '첨탑', cost: [95, 130, 175], range: [6.5, 7, 7.5], dmg: [0, 0, 0], dot: [30, 55, 95], dotT: 2.5, rate: [.6, .55, .5], air: 1, ground: 1, col: 0x8a5ac0, desc: 'Poison DoT' },
   ballista: { name: '발리스타', cost: [130, 180, 240], range: [11, 12, 13], dmg: [70, 110, 160], rate: [3.0, 2.8, 2.6], air: 1, ground: 1, bolts: [1, 2, 3], col: 0xa08050, desc: 'Long range bolts' },
 
@@ -8380,6 +8380,7 @@ function posAt(d) {
   return [sg[0].clone().lerp(sg[1], t), sg[1].clone().sub(sg[0]).normalize()];
 }
 function camFollow(dt) {
+  return; // camera stays where the user put it (manual pan/zoom/rotate only)
   if (CAM.manHold > 0) { CAM.manHold -= dt; return; }
   const B = G.B; if (!B || !TW) return;
   let wx = TW.x * 3, wz = TW.z * 3, ws = 3;
@@ -8576,13 +8577,13 @@ function waveMenu(k, level) {
   return menu;
 }
 function buildWave(k, level) {
-  const q = [], boss = k === 5, lv = 1 + .25 * level;
+  const q = [], boss = k === 5, lv = 1 + .35 * level;
   let budget = (34 + 25 * (k - 1)) * lv * G.press * (boss ? .7 : 1), air = budget * .42;
-  const hpMul = (1 + .13 * (k - 1)) * (1 + .27 * level) * (.85 + .15 * G.press);
+  const hpMul = (1 + .13 * (k - 1)) * (1 + .5 * level) * (.85 + .15 * G.press);
   const menu = waveMenu(k, level), tot = menu.reduce((a, b) => a + b[1], 0);
   let t = .6;
   let bossEntry = null;
-  if (boss) { bossEntry = { t: 2.2, boss: true, hpMul: (1 + .4 * level) * Math.pow(G.press, .4) }; q.push(bossEntry); }
+  if (boss) { bossEntry = { t: 2.2, boss: true, hpMul: (1 + .65 * level) * Math.pow(G.press, .4) }; q.push(bossEntry); }
   while (budget > 0) {
     let r = rnd() * tot, type = 'crawler'; for (const [ty, w] of menu) { r -= w; if (r <= 0) { type = ty; break; } }
     const R = ROSTER[type];
@@ -8632,6 +8633,7 @@ function spawnMonster(e) {
   const B = G.B;
   { const sk = e.boss ? 'boss' + B.stage.biome : e.type; if (!G.seen) { try { G.seen = JSON.parse(localStorage.getItem('ew_seen') || '{}'); } catch (e2) { G.seen = {}; } } if (!G.seen[sk]) { G.seen[sk] = 1; try { localStorage.setItem('ew_seen', JSON.stringify(G.seen)); } catch (e2) {} } }
   let d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0, name: BOSS_KO[B.stage.biome] }) : ROSTER[e.type];
+  d = Object.assign({}, d, { sp: d.sp * (1 + .06 * G.level + .02 * (G.k - 1)) });
   if (G.challenge === 'swift') d = Object.assign({}, d, { sp: d.sp * 1.4 });
   const hp = d.hp * e.hpMul;
   let mesh, inst = null, mixer = null, y0 = d.r + (d.fly ? 1.2 : 0), hgt = d.r * 2;
