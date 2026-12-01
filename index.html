@@ -6677,7 +6677,7 @@ const TOWERS = {
   arrow: { name: '사냥꾼', cost: [50, 70, 95], range: [8, 8.8, 9.6], dmg: [10, 16, 24], rate: [.5, .46, .42], air: 1, ground: 1, col: 0x9a7a4a, desc: 'Fast arrows' },
   cannon: { name: '대포', cost: [80, 110, 150], range: [7, 7.6, 8.2], dmg: [30, 48, 70], rate: [2.2, 2.1, 2.0], splash: [2.4, 2.7, 3.0], air: 0, ground: 1, col: 0x5a5a62, desc: 'Splash shells' },
   frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.5, .6, .7], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
-  spire: { name: '첨탑', cost: [95, 130, 175], range: [6.5, 7, 7.5], dmg: [5, 8, 12], rate: [.16, .14, .12], air: 1, ground: 1, col: 0x8a5ac0, desc: 'Rapid bolts' },
+  spire: { name: '첨탑', cost: [95, 130, 175], range: [6.5, 7, 7.5], dmg: [0, 0, 0], dot: [30, 55, 95], dotT: 2.5, rate: [.6, .55, .5], air: 1, ground: 1, col: 0x8a5ac0, desc: 'Poison DoT' },
   ballista: { name: '발리스타', cost: [130, 180, 240], range: [11, 12, 13], dmg: [70, 110, 160], rate: [3.0, 2.8, 2.6], air: 1, ground: 1, col: 0xa08050, desc: 'Long range bolts' },
 };
 const TOWER_KINDS = Object.keys(TOWERS);
@@ -8522,7 +8522,7 @@ function endWave() {
   G.gold += 24 + 9 * G.k + 10 * G.level; G.waveLeaks = 0;
   if (G.bossWave) {
     G.score = (G.score || 0) + 500 + G.lives * 50;
-    G.phase = 'won'; G.nextT = 4.5; uiBanner(G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어');
+    G.phase = 'won'; G.nextT = 4.5; uiBanner(G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어 · 잠시 후 다음 스테이지로 이동');
   }
 }
 const MON_GLB = { crawler: 'cute_Crab', spider: 'um3_GreenSpikyBlob', ghoul: 'cute_Cthulhu', bat: 'cute_Bat', necro: 'cute_Skull', brute: 'um3_Orc', golem: 'cute_Cyclops' };
@@ -8540,7 +8540,7 @@ function spawnMonster(e) {
     if (inst) { mesh = inst.root; mixer = inst.mixer; y0 = d.fly ? 1.2 : 0; hgt = inst.h; glbPlay(inst, ['Walk', 'Run', 'walk', 'Idle']); }
   }
   if (!mesh) mesh = new THREE.Mesh(new THREE.SphereGeometry(d.r, 10, 8), new THREE.MeshLambertMaterial({ color: d.col }));
-  const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .18), new THREE.MeshBasicMaterial({ color: 0x60d040 }));
+  const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .18), new THREE.MeshBasicMaterial({ color: 0xd8402e }));
   bar.position.y = hgt + .7; mesh.add(bar);
   const m = { def: d, type: e.type || 'boss', boss: !!e.boss, hp, maxhp: hp, s: 0, mesh, bar, inst, mixer, y0, ph: Math.random() * 6, slow: 0, dead: false, dieT: 0 };
   const p0 = B.posAt(0); mesh.position.set(p0.x, p0.y + y0, p0.z);
@@ -8608,12 +8608,14 @@ function frostFx(m, dt) {
   }
   if (m.mixer) m.mixer.timeScale = on ? Math.max(.25, 1 - m.slowK) : 1;
 }
-function hitMonster(m, dmg, slowK) {
+function hitMonster(m, dmg, slowK, dot, dotT) {
   if (m.dead) return;
   m.hp -= dmg;
+  if (dot) { m.dot = Math.max(m.dotT > 0 ? m.dot || 0 : 0, dot); m.dotT = dotT || 2.5; }
   if (slowK) { m.slowK = m.slow > 0 ? Math.max(m.slowK || 0, slowK) : slowK; m.slow = Math.max(m.slow, FROST_T); }
   if (m.hp <= 0) {
     m.dead = true; G.gold += m.def.bounty; G.slain++;
+    if (m.boss) { const left = G.B.mons.filter(x => !x.dead).length + G.queue.length; uiBanner(left ? '보스 처치 · 남은 적 ' + left + '마리를 정리하면 스테이지 클리어' : '보스 처치'); }
     G.score = (G.score || 0) + m.def.bounty;
     AU.play(m.boss ? 'bossDie' : ({ crawler: 'squelch', spider: 'squelch', ghoul: 'boneRattle', bat: 'batScreech', necro: 'boneRattle' })[m.type] || 'footmanDie', 0, .8);
     if (m.inst && m.mixer) { m.dieT = .8; glbPlay(m.inst, ['Death', 'death'], true); }
@@ -8775,7 +8777,7 @@ function shoot(tw, tgt) {
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
     T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / ((PROJ[tw.kind] || PROJ.arrow).spd)), mesh: (() => { const pm = makeProj(tw.kind); pm.position.set(tw.pad.x, (tw.pad.y || 0) + 2.4 + tw.pad.hi, tw.pad.z); E.scene.add(pm); return pm; })(),
-    dmg: T.dmg[lvl] * mul, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, kind: tw.kind });
+    dmg: T.dmg[lvl] * mul, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, dot: T.dot ? T.dot[lvl] : 0, dotT: T.dotT || 0, kind: tw.kind });
 }
 function tick(dt) {
   if (G.phase === 'won' || G.phase === 'lost') {
@@ -8807,6 +8809,8 @@ function tick(dt) {
     }
     if (m.slow > 0) m.slow -= dt;
     frostFx(m, dt);
+    if (m.dotT > 0) { m.dotT -= dt; hitMonster(m, m.dot * dt, 0); if (m.dead) continue; m.dotFx = (m.dotFx || 0) - dt; if (m.dotFx <= 0) { m.dotFx = .25; fxSpawn(m.x + (Math.random() - .5) * .6, m.y + .6, m.z + (Math.random() - .5) * .6, 0x50ff70, .5, .5, 1); } if (m.dotT <= 0) m.dot = 0; }
+    m.bar.material.color.setHex(m.dotT > 0 ? 0x3cff5a : 0xd8402e);
     if (m.mixer) m.mixer.update(dt);
     const sp = m.def.sp * (m.slow > 0 ? 1 - m.slowK : 1);
     m.s += sp * dt / B.len;
@@ -8848,7 +8852,7 @@ function tick(dt) {
         for (const m of B.mons) if (!m.dead && !m.def.fly && Math.hypot(m.x - s.tx, m.z - s.tz) < s.splash) hitMonster(m, s.dmg, 0);
         fxBurst(s.tx, .3, s.tz, s.kind === 'meteor' ? 0xff7030 : 0xffa050, s.splash);
         AU.play('explode', 0, .8); efxPlay(s.kind === 'meteor' ? 'meteor' : 'explosion', s.tx, .5, s.tz, s.kind === 'meteor' ? 1.2 : .8);
-      } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow); fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
+      } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow, s.dot, s.dotT); fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : s.dot ? 0x50ff70 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
       continue;
     }
     const P = PROJ[s.kind] || PROJ.arrow, f = (v) => Math.max(0, v);
@@ -9082,7 +9086,7 @@ function uiBanner(txt) {
 function uiRefresh() {
   document.getElementById('gold').textContent = Math.floor(G.gold);
   document.getElementById('lives').textContent = G.lives;
-  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + ' · W' + waveNumber() : '-') + ' · ' + (G.score || 0);
+  document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? ' 보스' : '') : G.phase === 'won' ? '스테이지 클리어' : '-') + ' · ' + (G.score || 0);
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
   document.getElementById('selbar').style.display = selp ? 'flex' : 'none';
   if (selp) document.getElementById('modebtn').textContent = '목표: ' + ['선두', '강적', '근접', '후방'][selp.tower.mode];
@@ -9093,7 +9097,13 @@ function uiRefresh() {
   UI.aibtn.textContent = G.ai ? '🤖 AI 지휘 ON' : '🤖 AI 지휘 OFF'; UI.aibtn.classList.toggle('on', !!G.ai);
 }
 function startGame(si) {
-  if (G.B) E.scene.remove(G.B.group);
+  if (G.B) {
+    // tower/monster/shell meshes live in the scene root, not B.group: remove them or stage-1 towers linger as ghosts
+    for (const pd of G.B.pads) if (pd.tower && pd.tower.mesh) E.scene.remove(pd.tower.mesh);
+    for (const m of G.B.mons) if (m.mesh) E.scene.remove(m.mesh);
+    for (const sh of G.B.shells) if (sh.mesh) E.scene.remove(sh.mesh);
+    E.scene.remove(G.B.group);
+  }
   G.stageIdx = si; G.B = buildBoard(STAGES[si]);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
