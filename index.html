@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #volbox{top:152px}#volbox input{width:72px;accent-color:#d86030}
 #mutebtn{right:10px}
 #aibtn{left:10px}
-#spdbtn{left:10px;top:152px;min-width:92px}
+#spdbtn{left:130px}
 #spdbtn.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff;box-shadow:0 0 12px #ff8a3a99}
 #aibtn.on{background:linear-gradient(#2a6a4a,#173a2a);border-color:#6fe0b0;color:#fff}
 #aibtn:active,#mutebtn:active,#spdbtn:active{filter:brightness(1.5)}
@@ -31,10 +31,11 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #dexbtn:active{filter:brightness(1.5)}
 #pausebtn:active{filter:brightness(1.5)}
 #pausebtn.on{background:linear-gradient(#2a6a4a,#173a2a);border-color:#6fe0b0;color:#fff}
-#pauseov{display:none}
-#pauseov.on{display:flex}
-#dex,#shop,#dash,#chal{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
-#dex.on,#shop.on,#dash.on,#chal.on{display:flex}
+#dex,#shop,#dash,#chal,#menu{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
+#dex.on,#shop.on,#dash.on,#chal.on,#menu.on{display:flex}
+#menu .mlist{flex:1;overflow-y:auto;padding:0 10px 16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+#menu button,#menu #volbox{position:static}
+#menubtn{position:fixed;z-index:6;top:104px;right:10px;touch-action:manipulation;min-height:40px;min-width:64px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
 #hist{display:flex;align-items:flex-end;gap:4px;height:100px;margin-top:8px}
 .hbar{flex:1;background:#6a5a3a;border-radius:2px 2px 0 0;min-width:8px}
 #dexhead{display:flex;gap:8px;align-items:center;padding:12px 10px}
@@ -83,13 +84,9 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
-<button id="rotl">◀ 회전</button>
-<button id="dexbtn">📖 도감</button>
-<button id="rotr">회전 ▶</button>
-<button id="pausebtn" style="position:fixed;z-index:6;top:200px;left:210px;touch-action:manipulation;min-width:80px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px">⏸ 정지</button>
-<div id="pauseov" style="position:fixed;inset:0;z-index:4;pointer-events:none;align-items:center;justify-content:center;color:#ffe8c0;font-size:26px;text-shadow:0 2px 8px #000;letter-spacing:4px;background:#0006">⏸ 일시정지</div>
-<button id="mutebtn">🔊 소리</button>
-<div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
+<button id="menubtn">☰ 메뉴</button>
+<div id="menu"><div id="dexhead"><b style="font-size:16px">☰ 메뉴</b><button id="menuclose" class="dtb" style="margin-left:auto">이어하기 ▶</button></div><div class="mlist"><button id="mutebtn" class="dtb">🔊 소리</button><div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div><button id="rotl" class="dtb">◀ 회전</button><button id="rotr" class="dtb">회전 ▶</button><button id="dexbtn" class="dtb">📖 도감</button><button id="quitbtn" class="dtb">🏠 타이틀로 나가기</button></div></div>
+<button id="pausebtn" style="position:fixed;z-index:6;top:104px;left:226px;touch-action:manipulation;min-width:80px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px">⏸ 정지</button>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
 <div id="banner"></div>
 <div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><div id="tbtns"><button id="shopbtn" class="dtb">🛒 잔불 상점</button> <button id="dashbtn" class="dtb">📊 기록</button> <button id="chalbtn" class="dtb">🎯 도전</button></div><p id="emberline" style="margin-top:26px"></p><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
@@ -8603,6 +8600,7 @@ function buildWave(k, level) {
   return q;
 }
 function summarizeQ(q) { const c = {}; for (const e of q) { if (e.boss) c.boss = (c.boss || 0) + 1; else c[e.type] = (c[e.type] || 0) + 1; } return c; }
+function fmtT(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
   const wn = waveNumber(); if (wn > (G.best || 0)) { G.best = wn; try { localStorage.setItem('ew_best', wn); } catch (e) {} } if (G.meta) { if (wn >= 10) grantAch('wave10'); if (wn >= 20) grantAch('wave20'); }
@@ -8628,8 +8626,12 @@ function endWave() {
   if (G.bossWave) {
     G.score = (G.score || 0) + 500 + G.lives * 50;
     if (G.meta) { grantAch('first_win'); if (G.lives >= G.maxLives) grantAch('flawless'); }
-    if (G.challenge && G.meta) { const c = G.meta.challenges[G.challenge] = G.meta.challenges[G.challenge] || {}; if (!c.cleared) { c.cleared = true; G.meta.ember += 8; uiBanner('도전 클리어 · 잔불 +8'); } G.challenge = null; saveMeta(); }
-    G.phase = 'won'; G.nextT = 4.5; uiBanner(G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어 · 잠시 후 다음 스테이지로 이동');
+    if (G.challenge && G.meta) { const c = G.meta.challenges[G.challenge] = G.meta.challenges[G.challenge] || {}; if (!c.cleared) { c.cleared = true; G.meta.ember += 8; uiBanner('도전 클리어 · 잔불 +8'); } G._chCleared = G.challenge; G.challenge = null; saveMeta(); }
+    G.phase = 'won'; G.nextT = 4.5;
+    const _tKey = (G.challenge || G._chCleared) ? 'c_' + (G._chCleared || G.challenge) : 's' + G.stageIdx, _tNow = Math.round(G.stageT || 0);
+    if (G.meta) { G.meta.bestT = G.meta.bestT || {}; const _pb = G.meta.bestT[_tKey]; if (!_pb || _tNow < _pb) G.meta.bestT[_tKey] = _tNow; saveMeta(); }
+    G.lastClearT = _tNow; G.lastBestT = G.meta && G.meta.bestT ? G.meta.bestT[_tKey] : _tNow;
+    uiBanner((G.stageIdx >= 5 ? '승리 · 감시는 계속된다' : '스테이지 클리어 · 잠시 후 다음 스테이지로 이동') + '\n클리어 ' + fmtT(_tNow) + (_tNow >= G.lastBestT ? ' · 최단 ' + fmtT(G.lastBestT) : ' · 신기록!'));
   }
 }
 const MON_GLB = { crawler: 'cute_Crab', spider: 'um3_GreenSpikyBlob', ghoul: 'cute_Cthulhu', bat: 'cute_Bat', necro: 'cute_Skull', brute: 'um3_Orc', golem: 'cute_Cyclops', armored: 'um3_Orc', splitter: 'um3_GreenSpikyBlob', blob: 'um3_GreenSpikyBlob', shaman: 'cute_Cthulhu' };
@@ -8726,7 +8728,13 @@ function hitMonster(m, dmg, slowK, dot, dotT, direct) {
   m.hp -= dmg;
   if (direct && dmg >= 1 && m.maxhp >= 25 && m.x !== undefined) { m.hitT = .12; fxText(m.x, m.y + (m.def.r * 2 + .9), m.z, String(Math.round(dmg)), m.boss ? '#ffd050' : '#fff'); }
   if (dot) { m.dot = Math.max(m.dotT > 0 ? m.dot || 0 : 0, dot); m.dotT = dotT || 2.5; }
-  if (slowK) { m.slowK = m.slow > 0 ? Math.max(m.slowK || 0, slowK) : slowK; m.slow = Math.max(m.slow, FROST_T); }
+  if (slowK) {
+    if (m.boss) {
+      if ((m.slowImm || 0) > 0) slowK = 0;
+      else { m.slowImm = m.slow > 0 ? m.slowImm : (m.slowImm || 0); }
+    }
+    if (slowK) { m.slowK = m.slow > 0 ? Math.max(m.slowK || 0, slowK) : slowK; const dur = m.boss ? FROST_T * .45 : FROST_T; const ended = m.slow <= 0; m.slow = Math.max(m.slow, dur); if (m.boss && ended) m.slowImm = m.slow + 2; }
+  }
   if (m.hp <= 0) {
     m.dead = true;
     let bt = m.def.bounty;
@@ -8951,7 +8959,7 @@ function tick(dt) {
     return;
   }
   if (G.phase !== 'play') return;
-  G.t += dt; const B = G.B; if (!B) return;
+  G.t += dt; G.playT = (G.playT || 0) + dt / (G.speed || 1); G.stageT = (G.stageT || 0) + dt / (G.speed || 1); const B = G.B; if (!B) return;
   meteorTick(dt); G.mui = (G.mui || 0) - dt; if (G.mui <= 0) { G.mui = .2; meteorUi(); uiRefresh(); }
   AU.update(dt);
   // waves
@@ -8973,6 +8981,7 @@ function tick(dt) {
       E.scene.remove(m.mesh); B.mons.splice(i, 1); continue;
     }
     if (m.slow > 0) m.slow -= dt;
+    if (m.slowImm > 0) m.slowImm -= dt;
     if (m.hitT > 0) { m.hitT -= dt; const k = 1 + .22 * Math.max(0, m.hitT / .12); m.mesh.scale.setScalar(k); if (m.hitT <= 0) m.mesh.scale.setScalar(1); }
     frostFx(m, dt);
     if (m.def.healR) { m.healC = (m.healC || 0) - dt; if (m.healC <= 0) { m.healC = m.def.healT; for (const a of B.mons) { if (a === m || a.dead || a.boss) continue; if (Math.hypot(a.x - m.x, a.z - m.z) <= m.def.healR) { a.hp = Math.min(a.maxhp, a.hp + m.def.healAmt); fxSpawn(a.x, a.y + .6, a.z, 0xff7ad0, .4, .5, 1); } } } }
@@ -9280,9 +9289,13 @@ function uiInit() {
   // Mute toggle (persisted)
   // Speed toggle: cycles 1x -> 2x -> 3x -> 1x; game logic stays fixed-step (tick(1/60)), only steps-per-frame scale.
   UI.spd = document.getElementById('spdbtn');
-  onTap(UI.spd, () => { G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
+  onTap(UI.spd, () => { if (G.paused) { setPaused(false); return; } G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
   onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
-  onTap(document.getElementById('pausebtn'), () => { G.paused = !G.paused; const pb = document.getElementById('pausebtn'); pb.textContent = G.paused ? '▶ 재개' : '⏸ 정지'; pb.classList.toggle('on', G.paused); document.getElementById('pauseov').classList.toggle('on', G.paused); const wb = document.getElementById('wavebtn'); if (wb) { wb.disabled = G.paused; wb.style.opacity = G.paused ? .4 : 1; } });
+  const setPaused = v => { G.paused = v; const pb = document.getElementById('pausebtn'); pb.textContent = v ? '▶ 재개' : '⏸ 정지'; pb.classList.toggle('on', v); UI.spd.textContent = v ? '⏸ x0' : '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', v || G.speed > 1); const wb = document.getElementById('wavebtn'); if (wb) { wb.disabled = v; wb.style.opacity = v ? .4 : 1; } };
+  onTap(document.getElementById('pausebtn'), () => setPaused(!G.paused));
+  onTap(document.getElementById('menubtn'), () => { G._menuWasPaused = G.paused; setPaused(true); document.getElementById('menu').classList.add('on'); });
+  onTap(document.getElementById('menuclose'), () => { document.getElementById('menu').classList.remove('on'); setPaused(!!G._menuWasPaused); });
+  onTap(document.getElementById('quitbtn'), () => { if (confirm('타이틀로 나가시겠습니까? (진행 중인 게임은 저장되지 않습니다)')) location.reload(); });
   onTap(document.getElementById('dexbtn'), () => { UI.dexTab = UI.dexTab || 'tower'; dexRender(); document.getElementById('dex').classList.add('on'); });
   if (!G.meta) G.meta = loadMeta(); updateTitle();
   onTap(document.getElementById('shopbtn'), () => { shopRender(); document.getElementById('shop').classList.add('on'); });
@@ -9367,7 +9380,7 @@ const SHOP_DEFS = [
   { id: 'gold', name: '시작 골드 +50', desc: '매 게임 시작 골드가 영구 +50', max: 5, base: 2 },
   { id: 'lives', name: '최대 생명 +1', desc: '매 게임 최대 생명이 영구 +1', max: 5, base: 5 },
 ];
-function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.challenges = m.challenges || {}; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
+function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.challenges = m.challenges || {}; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.bestT = m.bestT || {}; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
 function saveMeta() { try { localStorage.setItem('ew_meta', JSON.stringify(G.meta)); } catch (e) {} }
 function grantAch(id) { const d = ACH_DEFS.find(a => a.id === id); if (!d || !G.meta || G.meta.achievements[id]) return; G.meta.achievements[id] = Date.now(); G.meta.ember += d.ember; saveMeta(); uiBanner('업적 달성: ' + d.name + ' (잔불 +' + d.ember + ')'); }
 function recordRun(win) { const m = G.meta; if (!m) return; m.games++; if (win) m.wins++; const wn = waveNumber(); if (wn > m.bestWave) m.bestWave = wn; if ((G.cycle || 0) > m.bestCycle) m.bestCycle = G.cycle || 0; if (G.challenge) { const cc = m.challenges[G.challenge] = m.challenges[G.challenge] || {}; if (wn > (cc.bestWave || 0)) cc.bestWave = wn; } m.history.push({ w: wn, c: G.cycle || 0, k: G.gameKills || 0, g: G.gameGold || 0, win: !!win }); if (m.history.length > 10) m.history = m.history.slice(-10); saveMeta(); }
@@ -9379,7 +9392,8 @@ function shopRender() { const m = G.meta;
   document.querySelectorAll('.shopbuy').forEach(b => b.onclick = () => { const d = SHOP_DEFS.find(x => x.id === b.dataset.id), lv = m.upgrades[d.id] || 0, cost = d.base * (lv + 1); if (m.ember < cost || lv >= d.max) return; m.ember -= cost; m.upgrades[d.id] = lv + 1; saveMeta(); shopRender(); updateTitle(); });
 }
 function dashRender() { const m = G.meta;
-  let h = '<div class="dexcard" style="grid-column:1/-1"><b>통계</b><br>플레이 ' + m.games + '회 · 클리어 ' + m.wins + '회 · 최고 웨이브 ' + m.bestWave + (m.bestCycle ? ' · 최고 사이클 ' + (m.bestCycle + 1) : '') + '<br>누적 처치 ' + m.totalKills + ' · 누적 골드 ' + m.totalGold + ' · 보유 잔불 ◆' + m.ember + '<br><span style="opacity:.85">도전: ' + CHAL_DEFS.map(c => ((m.challenges[c.id] || {}).cleared ? '🏅' : '▫️') + c.name).join(' · ') + '</span></div>';
+  let h = '<div class="dexcard" style="grid-column:1/-1"><b>통계</b><br>플레이 ' + m.games + '회 · 클리어 ' + m.wins + '회 · 최고 웨이브 ' + m.bestWave + (m.bestCycle ? ' · 최고 사이클 ' + (m.bestCycle + 1) : '') + '<br>누적 처치 ' + m.totalKills + ' · 누적 골드 ' + m.totalGold + ' · 보유 잔불 ◆' + m.ember + '<br><span style="opacity:.85">도전: ' + CHAL_DEFS.map(c => ((m.challenges[c.id] || {}).cleared ? '🏅' : '▫️') + c.name).join(' · ') + '</span>';
+  h += '<br><span style="opacity:.85">스테이지 최단: ' + (STAGES.map((s, i) => m.bestT && m.bestT['s' + i] ? s.name + ' ' + fmtT(m.bestT['s' + i]) : null).filter(Boolean).join(' · ') || '기록 없음') + (m.bestT && CHAL_DEFS.some(c => m.bestT['c_' + c.id]) ? '<br>도전 최단: ' + CHAL_DEFS.map(c => m.bestT['c_' + c.id] ? c.name + ' ' + fmtT(m.bestT['c_' + c.id]) : null).filter(Boolean).join(' · ') : '') + '</span></div>';
   if (m.history.length) { const mx = Math.max.apply(null, m.history.map(x => x.w).concat([1]));
     h += '<div class="dexcard" style="grid-column:1/-1"><b>최근 ' + m.history.length + '게임</b><div id="hist">' + m.history.map(x => '<div class="hbar" style="height:' + Math.max(6, Math.round(90 * x.w / mx)) + 'px' + (x.win ? ';background:#e87038' : '') + '"></div>').join('') + '</div><div style="font-size:10px;opacity:.7">막대=도달 웨이브 · 주황=클리어</div></div>'; }
   h += '<div class="dexcard" style="grid-column:1/-1"><b>업적 ' + Object.keys(m.achievements).length + '/' + ACH_DEFS.length + '</b><br>' + ACH_DEFS.map(a => (m.achievements[a.id] ? '🏆 <b>' + a.name + '</b>' : '🔒 <span style="opacity:.6">' + a.name + '</span>') + ' <span style="opacity:.7">— ' + a.desc + '</span>').join('<br>') + '</div>';
@@ -9476,7 +9490,7 @@ function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
   G.nextQ = buildWave(1, si + (G.cycle || 0) * 6); G.nextPreview = summarizeQ(G.nextQ);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
-  Object.assign(G, { phase: 'play', t: 0, gold: Math.round((300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0)) * (G.challenge === 'poor' ? .5 : 1)), lives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: (() => { try { return localStorage.getItem('ew_ai') === '1'; } catch (e) { return false; } })(), waveLeaks: 0, meteorCd: 0, meteorArmed: false });
+  Object.assign(G, { phase: 'play', t: 0, gold: Math.round((300 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.gold || 0) * 50 : 0)) * (G.challenge === 'poor' ? .5 : 1)), lives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), maxLives: G.challenge === 'onelife' ? 1 : 20 + (G.meta && G.meta.upgrades ? (G.meta.upgrades.lives || 0) : 0), k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, stageT: 0, _chCleared: null, ai: (() => { try { return localStorage.getItem('ew_ai') === '1'; } catch (e) { return false; } })(), waveLeaks: 0, meteorCd: 0, meteorArmed: false });
   if (G.challenge && si === 0) { const cd = CHAL_DEFS.find(c => c.id === G.challenge); uiBanner('도전: ' + (cd ? cd.name : '')); } else uiBanner(STAGES[si].name); uiRefresh();
 }
 
