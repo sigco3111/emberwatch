@@ -8524,6 +8524,7 @@ function buildWave(k, level) {
 }
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
+  const wn = waveNumber(); if (wn > (G.best || 0)) { G.best = wn; try { localStorage.setItem('ew_best', wn); } catch (e) {} }
   AU.play(G.k === 5 ? 'hornBoss' : 'horn', 0, .9);
   const off = stacked ? G.waveT : 0, nq = buildWave(G.k, G.level);
   for (const e of nq) { e.t += off; G.queue.push(e); }
@@ -8831,7 +8832,7 @@ function shoot(tw, tgt) {
 function tick(dt) {
   if (G.phase === 'won' || G.phase === 'lost') {
     G.nextT = (G.nextT || 0) - dt;
-    if (G.nextT <= 0) { if (G.phase === 'won' && G.stageIdx < 5) startGame(G.stageIdx + 1); else if (G.phase === 'lost') startGame(G.stageIdx); else G.phase = 'done'; }
+    if (G.nextT <= 0) { if (G.phase === 'won' && G.stageIdx < 5) startGame(G.stageIdx + 1); else if (G.phase === 'lost') startGame(G.stageIdx); else { G.cycle = (G.cycle || 0) + 1; startGame(0); } }
     return;
   }
   if (G.phase !== 'play') return;
@@ -9127,6 +9128,7 @@ function uiInit() {
   UI.bar.appendChild(bw);
   const md = document.getElementById('modebtn');
   onTap(md, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } });
+  try { const bw = +localStorage.getItem('ew_best') || 0; if (bw > 0) document.querySelector('#title p').textContent = '엠버워치 — 불씨의 감시 · 최고 웨이브 ' + bw; } catch (e) {}
   onTap(document.getElementById('startbtn'), () => { if (UI.started) return; UI.started = true; try { AU.unlock(); AU.play('uiClick'); } catch (e) {} try { efxInit(); } catch (e) {} UI.title.style.display = 'none'; startGame(0); });
   // AI commander toggle (default off = manual command)
   UI.aibtn = document.getElementById('aibtn');
@@ -9204,7 +9206,7 @@ function uiRefresh() {
   meteorUi();
   UI.aibtn.textContent = G.ai ? '🤖 AI 지휘 ON' : '🤖 AI 지휘 OFF'; UI.aibtn.classList.toggle('on', !!G.ai);
 }
-function startGame(si) {
+function startGame(si) { if (!G.cycle && G.phase === 'done') G.cycle = 0;
   if (G.B) {
     // tower/monster/shell meshes live in the scene root, not B.group: remove them or stage-1 towers linger as ghosts
     for (const pd of G.B.pads) if (pd.tower && pd.tower.mesh) E.scene.remove(pd.tower.mesh);
@@ -9215,7 +9217,7 @@ function startGame(si) {
   G.stageIdx = si; G.B = buildBoard(STAGES[si]);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
-  Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
+  Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si + (G.cycle || 0) * 6, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0, meteorCd: 0, meteorArmed: false });
   uiBanner(STAGES[si].name); uiRefresh();
 }
 
