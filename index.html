@@ -6,9 +6,13 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #cv{width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 #hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;padding:9px 12px;color:#ffd9a0;font-size:13px;white-space:nowrap;text-shadow:0 1px 2px #000;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;background:linear-gradient(#3a281acc,#1c120acc);border-bottom:2px solid #8a6a3a;box-shadow:0 2px 10px #000a;letter-spacing:1px}
 #hud b{color:#ffe8c0}
+.hpbar{display:inline-block;width:64px;height:10px;margin-left:5px;background:#1a0e08;border:1px solid #8a6a3a;box-shadow:inset 0 2px 3px #000c;vertical-align:1px}
+.hpbar i{display:block;height:100%;background:linear-gradient(#ff6a4a,#c03018);box-shadow:0 0 6px #ff5a3a88;transition:width .25s}
+#pips{letter-spacing:2px;margin-left:5px;font-size:11px}
+#pips .on{color:#ffb040}#pips .boss{color:#ff5040}
 #bar{position:fixed;z-index:5;touch-action:manipulation;bottom:0;left:0;right:0;display:flex;gap:6px;justify-content:center;padding:8px;flex-wrap:wrap;background:linear-gradient(#1c120a00,#1c120ae0 40%)}
-.tb{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;min-height:40px;background:linear-gradient(#4a3420,#2a1c10);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;padding:7px 11px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;cursor:pointer}
-.tb:active,.tb.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff;box-shadow:0 0 12px #ff8a3a99,inset 0 1px 0 #ffffff44}
+.tb{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;min-height:40px;background:linear-gradient(#4a3420,#2a1c10);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:2px;box-shadow:inset 0 1px 0 #ffd9a033,inset 0 -2px 0 #0006,0 3px 0 #140c06,0 3px 0 1px #0008;padding:7px 11px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;cursor:pointer;image-rendering:pixelated}
+.tb:active,.tb.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff;box-shadow:0 0 12px #ff8a3a99,inset 0 1px 0 #ffffff44;transform:translateY(2px)}
 @media (hover:hover){.tb:hover{background:linear-gradient(#5a4228,#34220f)}}
 #mutebtn,#aibtn,#spdbtn{position:fixed;z-index:6;top:34px;touch-action:manipulation;min-height:40px;min-width:92px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
 #mutebtn{right:10px}
@@ -25,15 +29,17 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #meteorbtn.ready{box-shadow:0 0 12px #ff8a3a;border-color:#ffb070}
 #meteorbtn.armed{background:#d86030;border-color:#fff;box-shadow:0 0 18px #ffb070}
 #selbar{position:fixed;z-index:5;bottom:52px;left:0;right:0;display:none;gap:6px;justify-content:center}
-#banner{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;top:38%;left:0;right:0;text-align:center;color:#ffe8c0;font-size:34px;letter-spacing:4px;text-shadow:0 0 18px #d86030,0 2px 8px #000;opacity:0;transition:opacity .5s;pointer-events:none}
+#banner{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;top:38%;left:50%;transform:translateX(-50%) scale(.92);max-width:92vw;text-align:center;color:#ffe8c0;font-size:30px;letter-spacing:3px;text-shadow:0 0 18px #d86030,0 2px 8px #000;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;background:linear-gradient(#2a1a0eee,#160c06ee);border:2px solid #8a6a3a;box-shadow:0 0 0 2px #000a,0 6px 0 #0009,0 10px 24px #000c;padding:14px 26px}
+#banner.pop{opacity:1;transform:translateX(-50%) scale(1)}
 #title{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;inset:0;background:radial-gradient(ellipse at center,#2a1c10 0%,#0a0806 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd9a0;z-index:9}
-#title h1{font-size:min(52px,11vw);letter-spacing:min(6px,1.2vw);margin:0 0 8px;text-shadow:0 0 24px #d86030}
+#title h1{font-size:min(52px,11vw);letter-spacing:min(6px,1.2vw);margin:0 0 8px;text-shadow:0 0 24px #d86030;animation:ember 2.4s ease-in-out infinite}
+@keyframes ember{0%,100%{text-shadow:0 0 18px #d86030,0 0 40px #d8603055}50%{text-shadow:0 0 32px #ff8a4a,0 0 64px #d86030aa}}
 #title p{color:#a08a6a;margin:0 0 28px}
 #credit{position:fixed;left:8px;right:8px;bottom:6px;margin:0;font-size:10px;line-height:1.4;color:#a89880;opacity:.8}
 #startbtn{touch-action:manipulation;background:linear-gradient(#e87038,#b04818);color:#fff;border:2px solid #ffd9a0;border-radius:4px;box-shadow:0 0 18px #d8603099,inset 0 1px 0 #ffffff44;padding:14px 42px;font-size:20px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;cursor:pointer;letter-spacing:2px}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="hud"><span>❤ <b id="lives">20</b></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b></span><span id="aistate"></span></div>
+<div id="hud"><span>❤ <b id="lives">20</b><span class="hpbar"><i id="hpfill" style="width:100%"></i></span></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b><span id="pips"></span></span><span id="aistate"></span></div>
 <div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button></div>
 <div id="bar"></div>
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
@@ -9177,12 +9183,16 @@ function pickPadGround(cx, cy) {
   return { x: p.x, z: p.z };
 }
 function uiBanner(txt) {
-  UI.banner.textContent = txt; UI.banner.style.opacity = 1;
-  clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.style.opacity = 0, 2400);
+  UI.banner.textContent = txt; UI.banner.classList.add('pop');
+  clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.classList.remove('pop'), 2400);
 }
 function uiRefresh() {
   document.getElementById('gold').textContent = Math.floor(G.gold);
   document.getElementById('lives').textContent = G.lives;
+  document.getElementById('hpfill').style.width = Math.max(0, Math.round(100 * G.lives / (G.maxLives || 20))) + '%';
+  let pips = '';
+  for (let i = 1; i <= 5; i++) { const cur = G.phase === 'play' && i === G.k; pips += '<span class="' + (i === 5 ? 'boss' : (cur || (G.phase === 'play' && i < G.k) ? 'on' : '')) + '">' + (i === 5 ? '◆' : (cur || (G.phase === 'play' && i < G.k) ? '●' : '○')) + '</span>'; }
+  document.getElementById('pips').innerHTML = pips;
   const kc = G.phase === 'play' && G.waveTotal && (G.spawning || (G.B && G.B.mons.length)) ? ' · ⚔' + Math.min(G.waveKills || 0, G.waveTotal) + '/' + G.waveTotal : '';
   document.getElementById('wave').textContent = (G.phase === 'play' ? 'S' + (G.stageIdx + 1) + '/6 · ' + Math.max(1, G.k) + '/5' + (G.bossWave && G.spawning ? ' 보스' : '') : G.phase === 'won' ? '스테이지 클리어' : '-') + kc + ' · ' + (G.score || 0);
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
