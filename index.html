@@ -8775,6 +8775,7 @@ function frostFx(m, dt) {
   }
   if (m.mixer) m.mixer.timeScale = on ? Math.max(.25, 1 - m.slowK) : 1;
 }
+function metaUp(id) { return (G.meta && G.meta.upgrades && G.meta.upgrades[id]) || 0; }
 function hitMonster(m, dmg, slowK, dot, dotT, direct) {
   if (m.dead) return;
   if (m.def.armor && direct && !arguments[6]) dmg = Math.max(1, dmg - m.def.armor);
@@ -8792,6 +8793,7 @@ function hitMonster(m, dmg, slowK, dot, dotT, direct) {
     m.dead = true;
     let bt = m.def.bounty;
     for (const pad of G.B.pads) { const tw = pad.tower; if (tw) { const T = TOWERS[tw.kind]; if (T.aura && Math.hypot(m.x - pad.x, m.z - pad.z) <= T.range[tw.lvl]) { bt = Math.round(bt * (1 + T.aura[tw.lvl] * (tw.awake ? 1.5 : 1))); break; } } }
+    bt = Math.round(bt * (1 + .04 * metaUp('bounty')));
     G.gold += bt; G.slain++; G.waveKills = (G.waveKills || 0) + 1; G.gameKills = (G.gameKills || 0) + 1; G.gameGold = (G.gameGold || 0) + bt;
     if (G.meta) { G.meta.totalKills++; G.meta.totalGold += bt; if (m.boss) { G.meta.ember += 3; grantAch('boss1'); } if (G.meta.totalKills >= 100) grantAch('kills100'); if (G.meta.totalKills >= 1000) grantAch('kills1000'); if (G.meta.totalGold >= 5000) grantAch('gold5000'); saveMeta(); }
     fxText(m.x, m.y + (m.def.r * 2 + 1.2), m.z, '+' + bt + '◆', '#ffd050');
@@ -8878,7 +8880,7 @@ function pickRoadGround(cx, cy) {
 }
 function castMeteor(x, z) {
   if (G.phase !== 'play' || G.meteorCd > 0 || !G.B) return false;
-  G.meteorCd = METEOR.cd; G.meteorArmed = false;
+  G.meteorCd = METEOR.cd * (1 - .06 * metaUp('meteor')); G.meteorArmed = false;
   const B = G.B, y = roadY(x, z) + .06, R = METEOR.R;
   const mesh = new THREE.Group();
   const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshBasicMaterial({ color: 0xff9a3a }));
@@ -8967,7 +8969,7 @@ function moveTower(fromPad, toPad) {
   return true;
 }
 function strikeChain(tw, tgt) {
-  const T = TOWERS[tw.kind], lvl = tw.lvl, mul = tw.hi ? 1.15 : 1;
+  const T = TOWERS[tw.kind], lvl = tw.lvl, mul = (tw.hi ? 1.15 : 1) * (1 + .03 * metaUp('dmg'));
   let dmg = T.dmg[lvl] * mul, from = { x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z };
   const seen = new Set(); let cur = tgt;
   for (let n = 0; n < T.chain[lvl] + (tw.awake ? 2 : 0) && cur; n++) {
@@ -8986,7 +8988,7 @@ function strikeChain(tw, tgt) {
 }
 function shoot(tw, tgt) {
   const T = TOWERS[tw.kind], lvl = tw.lvl;
-  const mul = tw.hi ? 1.15 : 1;
+  const mul = (tw.hi ? 1.15 : 1) * (1 + .03 * metaUp('dmg'));
   const aim = Math.atan2(tgt.x - tw.pad.x, tgt.z - tw.pad.z);
   if (tw.mesh.userData.aimTop) tw.mesh.userData.top.rotation.y = aim + Math.PI / 2; else if (tw.mesh.userData.aimDeco) tw.mesh.userData.top.rotation.y = aim; else tw.mesh.rotation.y = aim;
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
@@ -9440,6 +9442,9 @@ const ACH_DEFS = [
 const SHOP_DEFS = [
   { id: 'gold', name: T('시작 골드 +50', 'Starting gold +50'), desc: T('매 게임 시작 골드가 영구 +50', 'Permanent +50 starting gold each run'), max: 5, base: 2 },
   { id: 'lives', name: T('최대 생명 +1', 'Max lives +1'), desc: T('매 게임 최대 생명이 영구 +1', 'Permanent +1 max lives each run'), max: 5, base: 5 },
+  { id: 'dmg', name: T('화약 연구 · 공격력 +3%', 'Powder Research · Damage +3%'), desc: T('모든 타워의 공격력이 영구 +3%', 'All tower damage permanently +3%'), max: 5, base: 4 },
+  { id: 'meteor', name: T('유성 충전 · 쿨다운 -6%', 'Meteor Charge · Cooldown -6%'), desc: T('메테오 재사용 대기시간이 영구 -6%', 'Meteor cooldown permanently -6%'), max: 5, base: 3 },
+  { id: 'bounty', name: T('현상금 사냥꾼 · 골드 +4%', 'Bounty Hunter · Gold +4%'), desc: T('몬스터 처치 골드가 영구 +4%', 'Kill gold permanently +4%'), max: 5, base: 3 },
 ];
 function loadMeta() { let m = null; try { m = JSON.parse(localStorage.getItem('ew_meta') || 'null'); } catch (e) {} m = m || {}; m.upgrades = m.upgrades || { gold: 0, lives: 0 }; m.challenges = m.challenges || {}; m.achievements = m.achievements || {}; m.history = m.history || []; m.games = m.games || 0; m.wins = m.wins || 0; m.bestWave = m.bestWave || 0; m.bestCycle = m.bestCycle || 0; m.bestT = m.bestT || {}; m.totalKills = m.totalKills || 0; m.totalGold = m.totalGold || 0; m.ember = m.ember || 0; return m; }
 function saveMeta() { try { localStorage.setItem('ew_meta', JSON.stringify(G.meta)); } catch (e) {} }
