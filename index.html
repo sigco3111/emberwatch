@@ -8503,7 +8503,6 @@ function buildWave(k, level) {
   q.sort((a, b) => a.t - b.t);
   return q;
 }
-const STACK_MAX = 4;
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
   AU.play(G.k === 5 ? 'hornBoss' : 'horn', 0, .9);
@@ -9015,10 +9014,10 @@ function uiInit() {
     UI.bar.appendChild(b);
   }
   const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb';
-  // Wave button: while a wave is spawning, each tap stacks the next wave on top (up to STACK_MAX, never onto a boss wave);
+  // Wave button: while a wave is spawning, each tap stacks the next wave on top (no count limit, never onto a boss wave);
   // while waiting for the next wave, a tap calls it early. Gold bonus only for the first stack / early call.
   onTap(bw, () => { if (G.phase !== 'play') return;
-    if (G.spawning) { if (G.bossWave || G.stacked >= STACK_MAX || (G.k % 5 + 1) === 5) { uiBanner(G.bossWave || (G.k % 5 + 1) === 5 ? '보스 웨이브 전에는 쌓을 수 없음' : '최대 ' + STACK_MAX + '회 연속'); return; }
+    if (G.spawning) { if (G.bossWave || (G.k % 5 + 1) === 5) { uiBanner('보스 웨이브 전에는 쌓을 수 없음'); return; }
       if (G.stacked < 1) G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); }
     else if (G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } });
   UI.bar.appendChild(bw);
