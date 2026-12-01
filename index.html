@@ -6676,7 +6676,7 @@ const BOSSES = [
 const TOWERS = {
   arrow: { name: '사냥꾼', cost: [50, 70, 95], range: [8, 8.8, 9.6], dmg: [10, 16, 24], rate: [.5, .46, .42], air: 1, ground: 1, col: 0x9a7a4a, desc: 'Fast arrows' },
   cannon: { name: '대포', cost: [80, 110, 150], range: [7, 7.6, 8.2], dmg: [30, 48, 70], rate: [2.2, 2.1, 2.0], splash: [2.4, 2.7, 3.0], air: 0, ground: 1, col: 0x5a5a62, desc: 'Splash shells' },
-  frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.45, .55, .62], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
+  frost: { name: '빙결탑', cost: [70, 95, 130], range: [7, 7.5, 8], dmg: [7, 11, 16], rate: [1.0, .9, .8], slow: [.5, .6, .7], air: 1, ground: 1, col: 0x7ac0e8, desc: 'Chills enemies' },
   spire: { name: '첨탑', cost: [95, 130, 175], range: [6.5, 7, 7.5], dmg: [5, 8, 12], rate: [.16, .14, .12], air: 1, ground: 1, col: 0x8a5ac0, desc: 'Rapid bolts' },
   ballista: { name: '발리스타', cost: [130, 180, 240], range: [11, 12, 13], dmg: [70, 110, 160], rate: [3.0, 2.8, 2.6], air: 1, ground: 1, col: 0xa08050, desc: 'Long range bolts' },
 };
@@ -8070,7 +8070,7 @@ function engineInit() {
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const q = [...pts.values()]; pd = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); } CAM.manHold = 3.5; });
   el.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; const pr = pts.get(e.pointerId); const dx = e.clientX - pr[0], dy = e.clientY - pr[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 1) { const se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), k = ppx(); CAM.x += -dx * k * cy - dy * k / se * sy; CAM.z += dx * k * sy - dy * k / se * cy; clampPan(); CAM.manHold = 3.5; }
+    if (pts.size === 1) { const se = Math.sin(CAM.elev), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), k = ppx() * (R.dpr || 1); CAM.x += -dx * k * cy - dy * k / se * sy; CAM.z += dx * k * sy - dy * k / se * cy; clampPan(); CAM.manHold = 3.5; }
     else if (pts.size === 2) { const q = [...pts.values()]; const d2 = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); if (pd > 0) CAM.zoom = clamp(CAM.zoom * d2 / pd, .7, 1.8); pd = d2; CAM.manHold = 3.5; }
   });
   const up = e => { pts.delete(e.pointerId); pd = 0; };
@@ -8503,6 +8503,7 @@ function buildWave(k, level) {
   q.sort((a, b) => a.t - b.t);
   return q;
 }
+const STACK_MAX = 4;
 function startWave(stacked) {
   G.k = G.k % 5 + 1;
   AU.play(G.k === 5 ? 'hornBoss' : 'horn', 0, .9);
@@ -8554,10 +8555,64 @@ const BOSSTATS = [
   { hp: 3200, col: 0xd8a050, bounty: 300 }, { hp: 3800, col: 0xd8b070, bounty: 360 }, { hp: 4400, col: 0x5a6aaa, bounty: 420 },
   { hp: 5200, col: 0xaad0e8, bounty: 500 }, { hp: 6000, col: 0x7aa050, bounty: 600 }, { hp: 7000, col: 0xd86030, bounty: 800 },
 ];
+const FROST_T = 2.5;
+// ---- Projectile visuals: every tower kind gets its own shape, colour, size and flight path ----
+const PROJ = {
+  arrow:    { spd: 18, h: .5,  col: 0xd8b070, tr: [.45, .14, 0] },
+  cannon:   { spd: 8,  h: 2.8, col: 0x2a2a30, tr: [1.1, .5, .6] },
+  frost:    { spd: 11, h: 1.0, col: 0x9fe6ff, tr: [.8, .35, .3] },
+  spire:    { spd: 20, h: .2,  col: 0xc070ff, tr: [.95, .22, 0] },
+  ballista: { spd: 28, h: .1,  col: 0xff8a30, tr: [.6, .2, 0] },
+};
+function makeProj(kind) {
+  const g = new THREE.Group(), B = (c) => new THREE.MeshBasicMaterial({ color: c });
+  if (kind === 'arrow') {
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, 1.2), B(0xf0d090)); g.add(sh);
+    const tp = new THREE.Mesh(new THREE.ConeGeometry(.2, .45, 4), B(0xffffff)); tp.rotation.x = Math.PI / 2; tp.position.z = .8; g.add(tp);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(.5, .03, .35), B(0xe83020)); fl.position.z = -.55; g.add(fl);
+  } else if (kind === 'cannon') {
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(.34, 10, 8), B(0x25252b)); g.add(bl);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(.1, 6, 5), B(0x9a9aa8)); hl.position.set(-.12, .16, .2); g.add(hl);
+  } else if (kind === 'frost') {
+    const c1 = new THREE.Mesh(new THREE.OctahedronGeometry(.3, 0), B(0xa8ecff)); c1.scale.set(.7, .7, 1.5); g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(.18, 0), B(0xffffff)); c2.position.set(.18, .1, -.12); g.add(c2);
+    g.userData.spin = true;
+  } else if (kind === 'spire') {
+    const co = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), B(0xe8c0ff)); g.add(co);
+    const ha = new THREE.Mesh(new THREE.SphereGeometry(.36, 8, 6), new THREE.MeshBasicMaterial({ color: 0xa040ff, transparent: true, opacity: .45, depthWrite: false })); g.add(ha);
+  } else {
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, 2.2), B(0x2a2420)); g.add(sh);
+    const tp = new THREE.Mesh(new THREE.ConeGeometry(.34, .75, 4), B(0xff7a20)); tp.rotation.x = Math.PI / 2; tp.position.z = 1.5; g.add(tp);
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(.8, .06, .6), B(0xb08a50)); fl.position.z = -.95; g.add(fl);
+    const fl2 = fl.clone(); fl2.rotation.z = Math.PI / 2; g.add(fl2);
+  }
+  return g;
+}
+const FROST_COL = new THREE.Color(0x5ab4ff);
+function frostFx(m, dt) {
+  const on = m.slow > 0;
+  if (on && !m.fz) {
+    m.fz = []; m.mesh.traverse(o => { if (o.isMesh && o !== m.bar && o.material && !Array.isArray(o.material) && o.material.color) {
+      o.material = o.material.clone(); m.fz.push({ mat: o.material, c: o.material.color.clone(), e: o.material.emissive ? o.material.emissive.clone() : null }); } });
+    const ice = new THREE.Group(), im = new THREE.MeshBasicMaterial({ color: 0xbff0ff, transparent: true, opacity: .8 });
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.14, .7 + .2 * (i % 2), 5), im); const a = i * 1.57 + .4; c.position.set(Math.cos(a) * .45, .3, Math.sin(a) * .45); c.rotation.z = Math.cos(a) * .35; c.rotation.x = -Math.sin(a) * .35; ice.add(c); }
+    m.ice = ice; m.mesh.add(ice);
+  }
+  if (!on && m.fz) {
+    for (const f of m.fz) { f.mat.color.copy(f.c); if (f.e) f.mat.emissive.copy(f.e); }
+    m.fz = null; if (m.ice) { m.mesh.remove(m.ice); m.ice = null; }
+  }
+  if (m.fz) {
+    for (const f of m.fz) { f.mat.color.copy(f.c).lerp(FROST_COL, .6); if (f.mat.emissive) f.mat.emissive.setHex(0x0e3a7a); }
+    m.fxT = (m.fxT || 0) - dt;
+    if (m.fxT <= 0) { m.fxT = .12; fxSpawn(m.x + (Math.random() - .5) * .8, m.y + .4 + Math.random() * .8, m.z + (Math.random() - .5) * .8, Math.random() < .5 ? 0xd8f6ff : 0x7ac8ff, .55, .6, .9); }
+  }
+  if (m.mixer) m.mixer.timeScale = on ? Math.max(.25, 1 - m.slowK) : 1;
+}
 function hitMonster(m, dmg, slowK) {
   if (m.dead) return;
   m.hp -= dmg;
-  if (slowK) m.slow = Math.max(m.slow, 1.6), m.slowK = slowK;
+  if (slowK) { m.slowK = m.slow > 0 ? Math.max(m.slowK || 0, slowK) : slowK; m.slow = Math.max(m.slow, FROST_T); }
   if (m.hp <= 0) {
     m.dead = true; G.gold += m.def.bounty; G.slain++;
     G.score = (G.score || 0) + m.def.bounty;
@@ -8720,7 +8775,7 @@ function shoot(tw, tgt) {
   if (tw.mesh.userData.aimTop) tw.mesh.userData.top.rotation.y = aim + Math.PI / 2; else if (tw.mesh.userData.aimDeco) tw.mesh.userData.top.rotation.y = aim; else tw.mesh.rotation.y = aim;
   AU.play(({ arrow: 'bow', cannon: 'cannon', frost: 'zap', spire: 'charge', ballista: 'slash', meteor: 'charge' })[tw.kind] || 'bow', 0, .7);
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
-    T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / (tw.kind === 'cannon' || tw.kind === 'meteor' ? 9 : 16)),
+    T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / ((PROJ[tw.kind] || PROJ.arrow).spd)), mesh: (() => { const pm = makeProj(tw.kind); pm.position.set(tw.pad.x, (tw.pad.y || 0) + 2.4 + tw.pad.hi, tw.pad.z); E.scene.add(pm); return pm; })(),
     dmg: T.dmg[lvl] * mul, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, kind: tw.kind });
 }
 function tick(dt) {
@@ -8752,6 +8807,7 @@ function tick(dt) {
       E.scene.remove(m.mesh); B.mons.splice(i, 1); continue;
     }
     if (m.slow > 0) m.slow -= dt;
+    frostFx(m, dt);
     if (m.mixer) m.mixer.update(dt);
     const sp = m.def.sp * (m.slow > 0 ? 1 - m.slowK : 1);
     m.s += sp * dt / B.len;
@@ -8788,7 +8844,7 @@ function tick(dt) {
     const u = Math.min(1, s.t / s.T);
     if (s.tgt && !s.tgt.dead) { s.tx = s.tgt.x; s.ty = s.tgt.y; s.tz = s.tgt.z; }
     if (u >= 1) {
-      B.shells.splice(i, 1);
+      B.shells.splice(i, 1); if (s.mesh) E.scene.remove(s.mesh);
       if (s.splash > 0) {
         for (const m of B.mons) if (!m.dead && !m.def.fly && Math.hypot(m.x - s.tx, m.z - s.tz) < s.splash) hitMonster(m, s.dmg, 0);
         fxBurst(s.tx, .3, s.tz, s.kind === 'meteor' ? 0xff7030 : 0xffa050, s.splash);
@@ -8796,9 +8852,14 @@ function tick(dt) {
       } else if (s.tgt && !s.tgt.dead) { hitMonster(s.tgt, s.dmg, s.slow); fxBurst(s.tx, s.ty, s.tz, s.slow ? 0x7ac0e8 : 0xffe0a0, .8); AU.play(s.slow ? 'splash' : 'arrowHit', 0, .6); efxPlay('hit', s.tx, s.ty + .3, s.tz, .5); }
       continue;
     }
-    const arc = s.kind === 'meteor' ? 8 : 1.5;
-    s.px = s.x + (s.tx - s.x) * u; s.py = s.y + (s.ty - s.y) * u + arc * 4 * u * (1 - u) * .25; s.pz = s.z + (s.tz - s.z) * u;
-    fxTrail(s.px, s.py, s.pz, s.kind === 'meteor' ? 0xff6020 : 0xffcf80);
+    const P = PROJ[s.kind] || PROJ.arrow, f = (v) => Math.max(0, v);
+    const pos = (uu) => [s.x + (s.tx - s.x) * uu, s.y + (s.ty - s.y) * uu + P.h * 4 * uu * (1 - uu), s.z + (s.tz - s.z) * uu];
+    const a = pos(u), nb = pos(Math.min(1, u + .04));
+    s.px = a[0]; s.py = a[1]; s.pz = a[2];
+    if (s.mesh) { s.mesh.position.set(a[0], a[1], a[2]); s.mesh.lookAt(nb[0], nb[1], nb[2]); if (s.mesh.userData.spin) s.mesh.rotateZ(s.t * 14); }
+    if (s.kind === 'cannon') fxSpawn(a[0], a[1], a[2], 0x8a8a92, P.tr[0], P.tr[1], P.tr[2]);
+    else if (s.kind === 'frost') { fxSpawn(a[0], a[1], a[2], 0x9fe6ff, P.tr[0], P.tr[1], P.tr[2]); if (Math.random() < .5) fxSpawn(a[0] + (Math.random() - .5) * .4, a[1] + (Math.random() - .5) * .4, a[2] + (Math.random() - .5) * .4, 0xffffff, .35, .4, -.3); }
+    else fxSpawn(a[0], a[1], a[2], P.col, P.tr[0], P.tr[1], P.tr[2]);
   }
   // AI commander
   if (G.ai && G.phase === 'play') {
@@ -8954,7 +9015,12 @@ function uiInit() {
     UI.bar.appendChild(b);
   }
   const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb';
-  onTap(bw, () => { if (G.phase === 'play' && !G.bossWave) { if (G.spawning && G.stacked < 1) { G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); } else if (!G.spawning && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } } });
+  // Wave button: while a wave is spawning, each tap stacks the next wave on top (up to STACK_MAX, never onto a boss wave);
+  // while waiting for the next wave, a tap calls it early. Gold bonus only for the first stack / early call.
+  onTap(bw, () => { if (G.phase !== 'play') return;
+    if (G.spawning) { if (G.bossWave || G.stacked >= STACK_MAX || (G.k % 5 + 1) === 5) { uiBanner(G.bossWave || (G.k % 5 + 1) === 5 ? '보스 웨이브 전에는 쌓을 수 없음' : '최대 ' + STACK_MAX + '회 연속'); return; }
+      if (G.stacked < 1) G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); }
+    else if (G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } });
   UI.bar.appendChild(bw);
   const md = document.getElementById('modebtn');
   onTap(md, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } });
@@ -9051,7 +9117,7 @@ function boot() {
   };
   requestAnimationFrame(loop);
 }
-window.__ew = { G, E, R, CAM, STAGES, startGame, tick, buildTower, upgradeTower, castMeteor, METEOR, startWave, buildBoard };
+window.__ew = { G, E, R, CAM, STAGES, startGame, tick, buildTower, upgradeTower, castMeteor, METEOR, startWave, buildBoard, hitMonster, shoot, fxTick, CAM };
 window.__glbInst = glbInst; window.__GLB = GLB; window.__AU = AU; window.__EFXP2 = EFXP;
 addEventListener('load', boot);
 
