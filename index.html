@@ -8871,7 +8871,7 @@ function boot() {
     requestAnimationFrame(loop);
     const dt = Math.min(.1, (now - last) / 1000); last = now; E.dt = dt;
     acc += dt * G.speed;
-    while (acc > 1 / 60) { tick(1 / 60); fxTick(1 / 60); wxTick(1 / 60 * G.speed); }
+    while (acc > 1 / 60) { tick(1 / 60); fxTick(1 / 60); wxTick(1 / 60 * G.speed); acc -= 1 / 60; }
     vxFrame(dt * G.speed);
     applyCamera(); collectMist(); renderFrame();
   };
