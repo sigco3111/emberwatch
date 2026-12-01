@@ -30,6 +30,10 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #meteorbtn.armed{background:#d86030;border-color:#fff;box-shadow:0 0 18px #ffb070}
 #selbar{position:fixed;z-index:5;bottom:52px;left:0;right:0;display:none;gap:6px;justify-content:center}
 .dmgf{position:fixed;left:0;top:0;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;font-weight:bold;text-shadow:0 1px 2px #000,0 0 6px #000;z-index:5;white-space:nowrap;will-change:transform,opacity}
+#bossbar{display:none;position:fixed;top:84px;left:50%;transform:translateX(-50%);width:78%;max-width:420px;z-index:5;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;text-align:center}
+#bossbar b{display:block;color:#ffb0a0;font-size:13px;letter-spacing:2px;text-shadow:0 1px 2px #000,0 0 8px #a02818;margin-bottom:3px}
+#bossbar .bhp{display:block;height:12px;background:#1c100a;border:2px solid #8a4a3a;box-shadow:inset 0 2px 3px #000,0 2px 8px #0008}
+#bossbar i{display:block;height:100%;width:100%;background:linear-gradient(#e05038,#a02818);box-shadow:inset 0 1px 0 #ffd9a066;transition:width .2s}
 #banner{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;top:38%;left:50%;transform:translateX(-50%) scale(.92);max-width:92vw;text-align:center;color:#ffe8c0;font-size:30px;letter-spacing:3px;text-shadow:0 0 18px #d86030,0 2px 8px #000;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;background:linear-gradient(#2a1a0eee,#160c06ee);border:2px solid #8a6a3a;box-shadow:0 0 0 2px #000a,0 6px 0 #0009,0 10px 24px #000c;padding:14px 26px}
 #banner.pop{opacity:1;transform:translateX(-50%) scale(1)}
 #title{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;inset:0;background:radial-gradient(ellipse at center,#2a1c10 0%,#0a0806 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd9a0;z-index:9}
@@ -47,6 +51,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
 <button id="mutebtn">🔊 소리</button>
+<div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
 <div id="banner"></div>
 <div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
 <script>var THREE=(function(){/**
@@ -8554,7 +8559,7 @@ const BOSS_GLB = ['um2_Goleling_Evolved', 'um2_Orc_Skull', 'um2_Dragon_Evolved',
 const GLB_CAP = 34;
 function spawnMonster(e) {
   const B = G.B;
-  const d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0 }) : ROSTER[e.type];
+  const d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0, name: BOSS_KO[B.stage.biome] }) : ROSTER[e.type];
   const hp = d.hp * e.hpMul;
   let mesh, inst = null, mixer = null, y0 = d.r + (d.fly ? 1.2 : 0), hgt = d.r * 2;
   const glbN = B.mons.reduce((a, m) => a + (m.inst ? 1 : 0), 0);
@@ -8574,6 +8579,7 @@ function BOSTAT(biome) { return ROSTER ? BOSTAT_()[biome] : null; }
 function BOSTAT_() {
   const b = BOSSTATS; return b;
 }
+const BOSS_KO = ['매장된 왕', '모래 폭군', '밤의 아가리', '서리 거인', '무리 여왕', '잿불 거신'];
 const BOSSTATS = [
   { hp: 3200, col: 0xd8a050, bounty: 300 }, { hp: 3800, col: 0xd8b070, bounty: 360 }, { hp: 4400, col: 0x5a6aaa, bounty: 420 },
   { hp: 5200, col: 0xaad0e8, bounty: 500 }, { hp: 6000, col: 0x7aa050, bounty: 600 }, { hp: 7000, col: 0xd86030, bounty: 800 },
@@ -9236,6 +9242,10 @@ function uiRefresh() {
   for (const b of UI.bar.querySelectorAll('button[data-k]')) b.classList.toggle('on', UI.buildKind === b.dataset.k);
   document.getElementById('selbar').style.bottom = (UI.bar.offsetHeight + 4) + 'px';
   document.getElementById('aistate').textContent = G.ai ? 'AI 지휘관' : '직접 지휘';
+  const boss = G.B && G.B.mons.find(m => m.boss && !m.dead);
+  const bb = document.getElementById('bossbar');
+  if (boss) { bb.style.display = 'block'; document.getElementById('bossname').textContent = (boss.def.name || '보스'); document.getElementById('bossfill').style.width = Math.max(0, Math.round(100 * boss.hp / boss.maxhp)) + '%'; }
+  else bb.style.display = 'none';
   meteorUi();
   UI.aibtn.textContent = G.ai ? '🤖 AI 지휘 ON' : '🤖 AI 지휘 OFF'; UI.aibtn.classList.toggle('on', !!G.ai);
 }
