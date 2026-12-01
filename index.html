@@ -10,6 +10,9 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 .tb:active,.tb.on{background:#8a5a2a;border-color:#ffd9a0;color:#fff}
 @media (hover:hover){.tb:hover{background:#4a3a24}}
 #mutebtn{position:fixed;z-index:6;top:34px;right:10px;touch-action:manipulation;min-height:40px;min-width:92px;background:#2a2016cc;color:#ffd9a0;border:1px solid #6a5a3a;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#aibtn{position:fixed;z-index:6;top:34px;left:10px;touch-action:manipulation;min-height:40px;min-width:92px;background:#2a2016cc;color:#ffd9a0;border:1px solid #6a5a3a;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#aibtn.on{background:#1f4a3a;border-color:#6fe0b0;color:#fff}
+#aibtn:active,#mutebtn:active{filter:brightness(1.5)}
 #mutebtn.on{background:#5a2a1a;border-color:#d86030}
 #selbar{position:fixed;z-index:5;bottom:52px;left:0;right:0;display:none;gap:6px;justify-content:center}
 #banner{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;top:38%;left:0;right:0;text-align:center;color:#ffe8c0;font-size:34px;letter-spacing:3px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .5s;pointer-events:none}
@@ -22,6 +25,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <div id="hud"><span>❤ <b id="lives">20</b></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b></span><span id="aistate"></span></div>
 <div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button></div>
 <div id="bar"></div>
+<button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="mutebtn">🔊 소리</button>
 <div id="banner"></div>
 <div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button></div>
@@ -8822,6 +8826,9 @@ function uiInit() {
   const md = document.getElementById('modebtn');
   onTap(md, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } });
   onTap(document.getElementById('startbtn'), () => { if (UI.started) return; UI.started = true; try { AU.unlock(); AU.play('uiClick'); } catch (e) {} try { efxInit(); } catch (e) {} UI.title.style.display = 'none'; startGame(0); });
+  // AI commander toggle (default off = manual command)
+  UI.aibtn = document.getElementById('aibtn');
+  onTap(UI.aibtn, () => { G.ai = !G.ai; if (G.ai) G.aiT = 0; uiRefresh(); });
   // Mute toggle (persisted)
   UI.mute = document.getElementById('mutebtn');
   let m0 = false; try { m0 = localStorage.getItem('ew_muted') === '1'; } catch (e) {}
@@ -8832,8 +8839,8 @@ function uiInit() {
     if (G.phase === 'title') return;
     const p = pickPad(ev.clientX, ev.clientY);
     if (p) {
-      if (UI.buildKind && !p.tower) { if (buildTower(p, UI.buildKind)) { G.ai = false; } uiRefresh(); }
-      else if (p.tower) { G.B.pads.forEach(q => { if (q.tower) q.tower.sel = false; }); p.tower.sel = true; G.ai = false; uiRefresh(); }
+      if (UI.buildKind && !p.tower) { buildTower(p, UI.buildKind); uiRefresh(); }
+      else if (p.tower) { G.B.pads.forEach(q => { if (q.tower) q.tower.sel = false; }); p.tower.sel = true; uiRefresh(); }
     }
   });
   UI.upg = document.getElementById('upgbtn'); UI.sell = document.getElementById('sellbtn');
@@ -8841,9 +8848,17 @@ function uiInit() {
   onTap(UI.sell, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { sellTower(p.tower); uiRefresh(); } });
 }
 function pickPad(cx, cy) {
-  const pt = pickGround(cx, cy); if (!pt) return null;
-  let best = null, bd = 9;
-  for (const p of G.B.pads) { const d = (p.x - pt.x) ** 2 + (p.z - pt.z) ** 2; if (d < bd) { bd = d; best = p; } }
+  // Pads sit on voxel terrain (y ~ 2-3), so intersect the ray with each pad's own height plane.
+  const nd = { x: (cx / innerWidth) * 2 - 1, y: -(cy / innerHeight) * 2 + 1 };
+  E.ray.setFromCamera(nd, E.cam);
+  const o = E.ray.ray.origin, d = E.ray.ray.direction;
+  let best = null, bd = 3.4 * 3.4;
+  for (const p of G.B.pads) {
+    if (Math.abs(d.y) < 1e-6) continue;
+    const t = ((p.y || 0) - o.y) / d.y; if (t <= 0) continue;
+    const x = o.x + d.x * t, z = o.z + d.z * t, dd = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (dd < bd) { bd = dd; best = p; }
+  }
   return best;
 }
 function pickGround(cx, cy) { return pickPadGround(cx, cy); }
@@ -8869,13 +8884,14 @@ function uiRefresh() {
   for (const b of UI.bar.querySelectorAll('button[data-k]')) b.classList.toggle('on', UI.buildKind === b.dataset.k);
   document.getElementById('selbar').style.bottom = (UI.bar.offsetHeight + 4) + 'px';
   document.getElementById('aistate').textContent = G.ai ? 'AI 지휘관' : '직접 지휘';
+  UI.aibtn.textContent = G.ai ? '🤖 AI 지휘 ON' : '🤖 AI 지휘 OFF'; UI.aibtn.classList.toggle('on', !!G.ai);
 }
 function startGame(si) {
   if (G.B) E.scene.remove(G.B.group);
   G.stageIdx = si; G.B = buildBoard(STAGES[si]);
   const b5 = STAGES[si].biome;
   AU.setAmbience(b5 === 5 ? .8 : b5 === 0 ? .35 : .1, b5 === 3 ? .8 : b5 === 2 ? .5 : .3, 0);
-  Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: true, waveLeaks: 0 });
+  Object.assign(G, { phase: 'play', t: 0, gold: 300, lives: 20, maxLives: 20, k: 0, level: si, press: 1, queue: [], waveT: 0, spawning: false, nextIn: 1.2, slain: 0, stacked: 0, ai: false, waveLeaks: 0 });
   uiBanner(STAGES[si].name); uiRefresh();
 }
 
