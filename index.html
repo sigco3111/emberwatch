@@ -3,22 +3,26 @@
 <style>
 @font-face{font-family:'Galmuri11';src:url('fonts/Galmuri11.woff2') format('woff2');font-display:swap}
 html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace}
-#cv{width:100%;height:100%;display:block}
+#cv{width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 #hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;padding:8px 14px;color:#ffd9a0;font-size:15px;text-shadow:0 1px 2px #000;pointer-events:none;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace}
-#bar{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;justify-content:center;padding:8px;flex-wrap:wrap}
-.tb{background:#2a2016;color:#ffd9a0;border:1px solid #6a5a3a;padding:7px 10px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;cursor:pointer}
-.tb:hover{background:#4a3a24}
-#selbar{position:fixed;bottom:52px;left:0;right:0;display:none;gap:6px;justify-content:center}
+#bar{position:fixed;z-index:5;touch-action:manipulation;bottom:0;left:0;right:0;display:flex;gap:6px;justify-content:center;padding:8px;flex-wrap:wrap}
+.tb{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;min-height:40px;background:#2a2016;color:#ffd9a0;border:1px solid #6a5a3a;padding:7px 10px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;font-size:13px;cursor:pointer}
+.tb:active,.tb.on{background:#8a5a2a;border-color:#ffd9a0;color:#fff}
+@media (hover:hover){.tb:hover{background:#4a3a24}}
+#mutebtn{position:fixed;z-index:6;top:34px;right:10px;touch-action:manipulation;min-height:40px;min-width:92px;background:#2a2016cc;color:#ffd9a0;border:1px solid #6a5a3a;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#mutebtn.on{background:#5a2a1a;border-color:#d86030}
+#selbar{position:fixed;z-index:5;bottom:52px;left:0;right:0;display:none;gap:6px;justify-content:center}
 #banner{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;top:38%;left:0;right:0;text-align:center;color:#ffe8c0;font-size:34px;letter-spacing:3px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .5s;pointer-events:none}
 #title{font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;position:fixed;inset:0;background:radial-gradient(ellipse at center,#2a1c10 0%,#0a0806 80%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd9a0;z-index:9}
 #title h1{font-size:52px;letter-spacing:6px;margin:0 0 8px;text-shadow:0 0 24px #d86030}
 #title p{color:#a08a6a;margin:0 0 28px}
-#startbtn{background:#d86030;color:#fff;border:0;padding:14px 42px;font-size:20px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;cursor:pointer;letter-spacing:2px}
+#startbtn{touch-action:manipulation;background:#d86030;color:#fff;border:0;padding:14px 42px;font-size:20px;font-family:'Galmuri11','Apple SD Gothic Neo','Noto Sans KR',monospace;cursor:pointer;letter-spacing:2px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud"><span>❤ <b id="lives">20</b></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b></span><span id="aistate"></span></div>
 <div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button></div>
 <div id="bar"></div>
+<button id="mutebtn">🔊 소리</button>
 <div id="banner"></div>
 <div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button></div>
 <script>var THREE=(function(){/**
@@ -8794,6 +8798,12 @@ function fxTick(dt) {
 
 // DOM HUD. Original code.
 const UI = {};
+// Tap helper: pointerup (fires on touch immediately) + click fallback (keyboard / old browsers), deduped.
+function onTap(el, fn) {
+  let last = 0;
+  el.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; last = Date.now(); fn(e); });
+  el.addEventListener('click', e => { if (Date.now() - last < 600) return; fn(e); });
+}
 function uiInit() {
   UI.hud = document.getElementById('hud');
   UI.bar = document.getElementById('bar');
@@ -8803,16 +8813,21 @@ function uiInit() {
   for (const k of TOWER_KINDS) {
     const T = TOWERS[k], b = document.createElement('button');
     b.className = 'tb'; b.textContent = T.name + ' ' + T.cost[0];
-    b.onclick = () => { UI.buildKind = UI.buildKind === k ? null : k; uiRefresh(); };
+    b.dataset.k = k; onTap(b, () => { UI.buildKind = UI.buildKind === k ? null : k; uiRefresh(); });
     UI.bar.appendChild(b);
   }
   const bw = document.createElement('button'); bw.textContent = '웨이브 소환'; bw.className = 'tb';
-  bw.onclick = () => { if (G.phase === 'play' && !G.bossWave) { if (G.spawning && G.stacked < 1) { G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); } else if (!G.spawning && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } } };
+  onTap(bw, () => { if (G.phase === 'play' && !G.bossWave) { if (G.spawning && G.stacked < 1) { G.gold += Math.round((G.queue.length + G.B.mons.length) * 2.5); startWave(true); } else if (!G.spawning && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; } } });
   UI.bar.appendChild(bw);
-  const md = document.createElement('button'); md.className = 'tb'; md.id = 'modebtn'; md.textContent = '목표: 선두';
-  md.onclick = () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } };
-  UI.bar.appendChild(md);
-  document.getElementById('startbtn').onclick = () => { AU.unlock(); AU.play('uiClick'); efxInit(); UI.title.style.display = 'none'; startGame(0); };
+  const md = document.getElementById('modebtn');
+  onTap(md, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { p.tower.mode = (p.tower.mode + 1) % 4; uiRefresh(); } });
+  onTap(document.getElementById('startbtn'), () => { if (UI.started) return; UI.started = true; try { AU.unlock(); AU.play('uiClick'); } catch (e) {} try { efxInit(); } catch (e) {} UI.title.style.display = 'none'; startGame(0); });
+  // Mute toggle (persisted)
+  UI.mute = document.getElementById('mutebtn');
+  let m0 = false; try { m0 = localStorage.getItem('ew_muted') === '1'; } catch (e) {}
+  const setMute = (m) => { AU.setMuted(m); UI.mute.textContent = m ? '🔇 음소거' : '🔊 소리'; UI.mute.classList.toggle('on', m); try { localStorage.setItem('ew_muted', m ? '1' : '0'); } catch (e) {} };
+  setMute(m0);
+  onTap(UI.mute, () => { try { AU.unlock(); } catch (e) {} setMute(!AU.muted); });
   E.cv.addEventListener('pointerdown', ev => {
     if (G.phase === 'title') return;
     const p = pickPad(ev.clientX, ev.clientY);
@@ -8822,8 +8837,8 @@ function uiInit() {
     }
   });
   UI.upg = document.getElementById('upgbtn'); UI.sell = document.getElementById('sellbtn');
-  UI.upg.onclick = () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) upgradeTower(p.tower), uiRefresh(); };
-  UI.sell.onclick = () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { sellTower(p.tower); uiRefresh(); } };
+  onTap(UI.upg, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) upgradeTower(p.tower), uiRefresh(); });
+  onTap(UI.sell, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { sellTower(p.tower); uiRefresh(); } });
 }
 function pickPad(cx, cy) {
   const pt = pickGround(cx, cy); if (!pt) return null;
@@ -8851,6 +8866,8 @@ function uiRefresh() {
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
   document.getElementById('selbar').style.display = selp ? 'flex' : 'none';
   if (selp) document.getElementById('modebtn').textContent = '목표: ' + ['선두', '강적', '근접', '후방'][selp.tower.mode];
+  for (const b of UI.bar.querySelectorAll('button[data-k]')) b.classList.toggle('on', UI.buildKind === b.dataset.k);
+  document.getElementById('selbar').style.bottom = (UI.bar.offsetHeight + 4) + 'px';
   document.getElementById('aistate').textContent = G.ai ? 'AI 지휘관' : '직접 지휘';
 }
 function startGame(si) {
