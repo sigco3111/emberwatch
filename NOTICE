@@ -1,0 +1,18 @@
+Emberwatch — NOTICE
+
+이 게임은 Cinderwatch(https://github.com/sigco3111/cinderwatch, MIT License,
+Copyright (c) 2026 kevintngo)를 바탕으로 한 파생 작품입니다.
+원저작권 표시와 MIT 라이선스 전문은 LICENSE 파일에 포함되어 있습니다.
+
+타워 디펜스 엔진 스켈레톤과 비주얼은 Cinderwatch에서 가져왔고,
+고지대 보너스/메테오/발리스타/타겟 모드 등 전투 요소는 Bastionfall에서
+영감을 받았으며, 웨이브 스태킹 규칙과 6개 고정 스테이지, GLB 몬스터 모델,
+Effekseer 이펙트는 이 프로토타입에서 새로 추가되었습니다.
+
+서드파티 에셋 라이선스:
+- 몬스터/보스 GLB 모델 (assets/bundle-monsters-fe5f1121,
+  assets/bundle-bosses-9d0e95c7): CC0, 원문은 assets/licenses/ 참조
+- 이펙트 런타임 effekseer-ko (efxpub/): effekseer-ko 저장소 라이선스,
+  원문은 efxpub/LICENSE-effekseer-ko.txt 참조
+- .efk 이펙트 (efxpub/effects/): CC0 (andrewfm, effekseer-1.6, nextsoft,
+  pierre-1, pierre-2, suzuki, tktk), effekseer-ko 저장소 참조
