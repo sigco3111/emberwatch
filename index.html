@@ -15,6 +15,8 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 .tb:active,.tb.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff;box-shadow:0 0 12px #ff8a3a99,inset 0 1px 0 #ffffff44;transform:translateY(2px)}
 @media (hover:hover){.tb:hover{background:linear-gradient(#5a4228,#34220f)}}
 #mutebtn,#aibtn,#spdbtn{position:fixed;z-index:6;top:34px;touch-action:manipulation;min-height:40px;min-width:92px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#volbox{position:fixed;z-index:6;top:82px;right:10px;display:flex;align-items:center;gap:6px;background:linear-gradient(#4a3420e6,#2a1c10e6);border:2px solid #8a6a3a;border-radius:4px;padding:5px 9px;color:#ffd9a0;font-size:13px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06}
+#volbox input{width:84px;accent-color:#d86030}
 #mutebtn{right:10px}
 #aibtn{left:10px}
 #spdbtn{left:10px;top:82px;min-width:92px}
@@ -51,6 +53,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
 <button id="mutebtn">🔊 소리</button>
+<div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
 <div id="bossbar"><b id="bossname"></b><span class="bhp"><i id="bossfill"></i></span></div>
 <div id="banner"></div>
 <div id="title"><h1>EMBERWATCH</h1><p>엠버워치 — 불씨의 감시</p><button id="startbtn">시작</button><p id="credit">타워 모델: YadroGames "Stylized | Turrets | Pack" · Polyfork "Wall Corner Tower", "Que Pillar Tower" (모두 CC BY 4.0, 수정됨)</p></div>
@@ -6702,7 +6705,9 @@ const TOWERS = {
   ballista: { name: '발리스타', cost: [130, 180, 240], range: [11, 12, 13], dmg: [70, 110, 160], rate: [3.0, 2.8, 2.6], air: 1, ground: 1, bolts: [1, 2, 3], col: 0xa08050, desc: 'Long range bolts' },
 
   tesla:   { name: '번개탑', cost: [110, 150, 200], range: [7, 7.5, 8], dmg: [28, 50, 85], chain: [3, 4, 6], chainR: [4, 4.5, 5], falloff: .75, rate: [1.2, 1.1, 1.0], air: 1, ground: 1, col: 0x3fb0ff, desc: 'Chain lightning' },
-  alch:    { name: '연금탑', cost: [60, 90, 125], range: [6, 7, 8], dmg: [0, 0, 0], rate: [9e9, 9e9, 9e9], aura: [.5, .8, 1.2], air: 0, ground: 0, col: 0xe8b23a, desc: 'Bounty aura' },};
+  alch:    { name: '연금탑', cost: [60, 90, 125], range: [6, 7, 8], dmg: [0, 0, 0], rate: [9e9, 9e9, 9e9], aura: [.5, .8, 1.2], air: 0, ground: 0, col: 0xe8b23a, desc: 'Bounty aura' },
+  drum:    { name: '전쟁북', cost: [70, 100, 140], range: [9, 11, 13], dmg: [0, 0, 0], rate: [9e9, 9e9, 9e9], aura2: [.18, .28, .4], air: 0, ground: 0, col: 0xc05838, desc: 'Haste aura' },
+  exec:    { name: '처형탑', cost: [150, 200, 260], range: [9, 9.5, 10], dmg: [40, 65, 95], rate: [2.6, 2.4, 2.2], air: 1, ground: 1, col: 0x8a2a3a, desc: 'Execute low hp' },};
 const TOWER_KINDS = Object.keys(TOWERS);
 // Meteor is a free, cooldown-only active skill (no gold, no build slot). Values: see report.
 const METEOR = { cd: 40, R: 3.6, T: 1.15, dmg: 300, perWave: 30, edge: .3 };
@@ -7454,7 +7459,7 @@ function renderFrame() {
 }
 
 const AU = (function () {
-  const api = { ready: false, muted: false, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update };
+  const api = { ready: false, muted: false, volume: 1, unlock: unlock, setMuted: setMuted, setPaused: setPaused, play: play, setAmbience: setAmbience, update: update, setVolume: setVolume };
 
   let ctx = null, sr = 44100;
   let nMaster = null, nMute = null, nSfx = null, nAmb = null, nMusic = null, nRevIn = null;
@@ -8007,7 +8012,7 @@ const AU = (function () {
     lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 16; lim.attack.value = 0.002; lim.release.value = 0.18;
     lim.connect(ctx.destination);
     const sh = (dest, type, f, g, q) => { const b = flt(dest, type, f, q); b.gain.value = g; return b; };
-    nMaster = gn(sh(sh(sh(flt(flt(lim, 'highpass', 32, 0.7), 'highpass', 32, 0.7), 'highshelf', 3000, 6), 'peaking', 1200, 3, 0.7), 'lowshelf', 180, -10), 0); nMaster.gain.setValueAtTime(0.0001, ctx.currentTime); nMaster.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.6);
+    nMaster = gn(sh(sh(sh(flt(flt(lim, 'highpass', 32, 0.7), 'highpass', 32, 0.7), 'highshelf', 3000, 6), 'peaking', 1200, 3, 0.7), 'lowshelf', 180, -10), 0); nMaster.gain.setValueAtTime(0.0001, ctx.currentTime); nMaster.gain.linearRampToValueAtTime(0.5 * api.volume, ctx.currentTime + 0.6);
     nMute = gn(nMaster, api.muted ? 0 : 1);
     nSfx = gn(nMute, 1); nAmb = gn(nMute, 0.9); nMusic = gn(nMute, 0.5);
     makeBuffers();
@@ -8038,6 +8043,7 @@ const AU = (function () {
     api.muted = !!b;
     if (ctx && nMute) nMute.gain.setTargetAtTime(api.muted ? 0 : 1, ctx.currentTime, 0.06);
   }
+  function setVolume(v) { api.volume = cl(v, 0, 1); if (ctx && nMaster) nMaster.gain.setTargetAtTime(0.5 * api.volume, ctx.currentTime, 0.06); }
   function setP(key, param, v, now) { if (Math.abs(v - app[key]) > 0.004) { app[key] = v; param.setTargetAtTime(v, now, 0.12); } }
   function update(dt) {
     if (!ctx) return;
@@ -8592,6 +8598,7 @@ const PROJ = {
   frost:    { spd: 11, h: 1.0, col: 0x9fe6ff, tr: [.8, .35, .3] },
   spire:    { spd: 20, h: .2,  col: 0xc070ff, tr: [.95, .22, 0] },
   ballista: { spd: 28, h: .1,  col: 0xff8a30, tr: [.6, .2, 0] },
+  exec:     { spd: 22, h: .6,  col: 0xd84050, tr: [.7, .25, 0] },
 };
 function makeProj(kind) {
   const g = new THREE.Group(), B = (c) => new THREE.MeshBasicMaterial({ color: c });
@@ -8668,6 +8675,8 @@ const TOWER_ART = {
   spire:    { k: 'pf_que',  r: .85,  mix: '#c05cff', amt: .7, glow: '#5a2a9a' },
   tesla:    { k: 'pf_que',  r: .8,   mix: '#3fb0ff', amt: .7, glow: '#1a6aff' },
   alch:     { k: 'pf_que',  r: .8,   mix: '#e8b23a', amt: .7, glow: '#a87418' },
+  drum:     { k: 'pf_que',  r: .8,   mix: '#c05838', amt: .7, glow: '#8a2a18' },
+  exec:     { k: 'pf_wall', r: 1.05, mix: '#8a2a3a', amt: .7, glow: '#5a1020' },
   cannon:   { n: 2 },
   ballista: { n: 3 },
 };
@@ -8839,6 +8848,7 @@ function shoot(tw, tgt) {
   let sdmg = T.dmg[lvl] * mul;
   if (lvl === 2 && tw.kind === 'arrow' && Math.random() < .2) sdmg *= 2.5;
   if (lvl === 2 && tw.kind === 'ballista' && tgt.boss) sdmg *= 1.35;
+  if (tw.kind === 'exec' && tgt.hp / tgt.maxhp < .35) sdmg *= (lvl === 2 ? 3 : 2);
   G.B.shells.push({ x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, tgt, t: 0,
     T: Math.max(.18, Math.hypot(tgt.x - tw.pad.x, tgt.z - tw.pad.z) / ((PROJ[tw.kind] || PROJ.arrow).spd)), mesh: (() => { const pm = makeProj(tw.kind); pm.position.set(tw.pad.x, (tw.pad.y || 0) + 2.4 + tw.pad.hi, tw.pad.z); E.scene.add(pm); return pm; })(),
     dmg: sdmg, splash: T.splash ? T.splash[lvl] : 0, slow: T.slow ? T.slow[lvl] : 0, dot: T.dot ? T.dot[lvl] : 0, dotT: T.dotT || 0, kind: tw.kind, pierce: lvl === 2 && tw.kind === 'cannon', freeze: lvl === 2 && tw.kind === 'frost' });
@@ -8893,7 +8903,7 @@ function tick(dt) {
     const tw = pad.tower; if (!tw) continue;
     tw.cool -= dt; if (tw.cool > 0) continue;
     const T = TOWERS[tw.kind], lvl = tw.lvl;
-    if (T.aura) { if (lvl === 2) { for (const m of B.mons) { if (m.dead || m.boss) continue; if (Math.hypot(m.x - pad.x, m.z - pad.z) <= T.range[lvl]) { m.slow = Math.max(m.slow, .25); m.slowK = Math.max(m.slowK || 0, .12); } } } continue; }
+    if (T.aura || T.aura2) { if (lvl === 2 && T.aura) { for (const m of B.mons) { if (m.dead || m.boss) continue; if (Math.hypot(m.x - pad.x, m.z - pad.z) <= T.range[lvl]) { m.slow = Math.max(m.slow, .25); m.slowK = Math.max(m.slowK || 0, .12); } } } continue; }
     let best = null, bk = -1;
     for (const m of B.mons) {
       if (m.dead || (m.def.fly && !T.air) || (!m.def.fly && !T.ground)) continue;
@@ -8907,7 +8917,9 @@ function tick(dt) {
       if (key > bk) { bk = key; best = m; }
     }
     if (best) {
-      tw.cool = T.rate[lvl] * rnd(.92, 1.1);
+      let haste = 0;
+      for (const q of B.pads) { const dw = q.tower; if (!dw || q === pad) continue; const DT = TOWERS[dw.kind]; if (DT.aura2 && Math.hypot(q.x - pad.x, q.z - pad.z) <= DT.range[dw.lvl]) haste = Math.max(haste, DT.aura2[dw.lvl]); }
+      tw.cool = T.rate[lvl] * rnd(.92, 1.1) / (1 + haste);
       shoot(tw, best);
       // ballista upgrade: extra bolts, prefer other targets
       const nb = T.bolts ? T.bolts[lvl] - 1 : 0;
@@ -9181,6 +9193,10 @@ function uiInit() {
   const setMute = (m) => { AU.setMuted(m); UI.mute.textContent = m ? '🔇 음소거' : '🔊 소리'; UI.mute.classList.toggle('on', m); try { localStorage.setItem('ew_muted', m ? '1' : '0'); } catch (e) {} };
   setMute(m0);
   onTap(UI.mute, () => { try { AU.unlock(); } catch (e) {} setMute(!AU.muted); });
+  UI.vol = document.getElementById('vol');
+  let v0 = 100; try { v0 = +(localStorage.getItem('ew_vol') || 100); } catch (e) {}
+  UI.vol.value = v0; AU.volume = v0 / 100;
+  UI.vol.addEventListener('input', () => { try { AU.unlock(); AU.setVolume(UI.vol.value / 100); } catch (e) {} try { localStorage.setItem('ew_vol', UI.vol.value); } catch (e) {} });
   E.cv.addEventListener('pointerdown', ev => {
     if (G.phase === 'title') return;
     if (G.meteorArmed) { const gp = pickRoadGround(ev.clientX, ev.clientY); if (gp) { castMeteor(gp.x, gp.z); uiRefresh(); } return; }
