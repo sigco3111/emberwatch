@@ -26,6 +26,19 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 #rotl,#rotr{position:fixed;z-index:6;top:130px;touch-action:manipulation;min-width:92px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
 #rotl{left:10px}#rotr{left:110px}
 #rotl:active,#rotr:active{filter:brightness(1.5)}
+#dexbtn{position:fixed;z-index:6;top:178px;left:10px;touch-action:manipulation;min-width:92px;min-height:40px;background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;box-shadow:inset 0 1px 0 #ffd9a033,0 3px 0 #140c06;font-family:inherit;font-size:13px;padding:6px 10px;-webkit-user-select:none;user-select:none}
+#dexbtn:active{filter:brightness(1.5)}
+#dex{position:fixed;inset:0;z-index:20;background:#140c06f2;display:none;flex-direction:column;font-family:inherit;color:#ffd9a0}
+#dex.on{display:flex}
+#dexhead{display:flex;gap:8px;align-items:center;padding:12px 10px}
+.dtb{background:linear-gradient(#4a3420e6,#2a1c10e6);color:#ffd9a0;border:2px solid #8a6a3a;border-radius:4px;font-family:inherit;font-size:14px;padding:8px 16px;touch-action:manipulation}
+.dtb.on{background:linear-gradient(#e87038,#b04818);border-color:#ffd9a0;color:#fff}
+#dexclose{margin-left:auto}
+#dexlist{flex:1;overflow-y:auto;padding:0 10px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;-webkit-overflow-scrolling:touch;align-content:start}
+.dexcard{background:linear-gradient(#3a2818,#241812);border:2px solid #8a6a3a;border-radius:6px;padding:8px;font-size:11px;line-height:1.55}
+.dexcard b{font-size:13px}
+.dexsw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dexcard.locked{opacity:.45}
 #mutebtn.on{background:linear-gradient(#7a3a22,#4a2416);border-color:#d86030}
 #meteorbtn{position:fixed;z-index:6;right:10px;bottom:120px;width:56px;height:56px;border-radius:50%;border:2px solid #6a5a3a;background:conic-gradient(#d86030 var(--p,360deg),#2a2016 0);color:#ffd9a0;font-size:24px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #meteorbtn span{position:relative;z-index:1;text-shadow:0 1px 4px #000}
@@ -52,10 +65,12 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 <div id="hud"><span>❤ <b id="lives">20</b><span class="hpbar"><i id="hpfill" style="width:100%"></i></span></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b><span id="pips"></span></span><span id="aistate"></span></div>
 <div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button><button class="tb" id="movebtn">이동</button></div>
 <div id="bar"></div>
+<div id="dex"><div id="dexhead"><button id="dext1" class="dtb">타워</button><button id="dext2" class="dtb">몬스터</button><button id="dexclose" class="dtb">닫기 ✕</button></div><div id="dexlist"></div></div>
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
 <button id="aibtn">🤖 AI 지휘 OFF</button>
 <button id="spdbtn">⏩ 1x</button>
 <button id="rotl">◀ 회전</button>
+<button id="dexbtn">📖 도감</button>
 <button id="rotr">회전 ▶</button>
 <button id="mutebtn">🔊 소리</button>
 <div id="volbox"><span>🔊</span><input id="vol" type="range" min="0" max="100" value="100"></div>
@@ -8573,6 +8588,7 @@ const BOSS_GLB = ['um2_Goleling_Evolved', 'um2_Orc_Skull', 'um2_Dragon_Evolved',
 const GLB_CAP = 34;
 function spawnMonster(e) {
   const B = G.B;
+  { const sk = e.boss ? 'boss' + B.stage.biome : e.type; if (!G.seen) { try { G.seen = JSON.parse(localStorage.getItem('ew_seen') || '{}'); } catch (e2) { G.seen = {}; } } if (!G.seen[sk]) { G.seen[sk] = 1; try { localStorage.setItem('ew_seen', JSON.stringify(G.seen)); } catch (e2) {} } }
   const d = e.boss ? Object.assign({}, BOSSTATS[B.stage.biome], { sp: .85, r: 1.6, fly: 0, name: BOSS_KO[B.stage.biome] }) : ROSTER[e.type];
   const hp = d.hp * e.hpMul;
   let mesh, inst = null, mixer = null, y0 = d.r + (d.fly ? 1.2 : 0), hgt = d.r * 2;
@@ -9206,6 +9222,10 @@ function uiInit() {
   UI.spd = document.getElementById('spdbtn');
   onTap(UI.spd, () => { G.speed = G.speed >= 3 ? 1 : G.speed + 1; UI.spd.textContent = '⏩ ' + G.speed + 'x'; UI.spd.classList.toggle('on', G.speed > 1); });
   onTap(document.getElementById('rotl'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) - HPI; CAM.manHold = 3.5; });
+  onTap(document.getElementById('dexbtn'), () => { UI.dexTab = UI.dexTab || 'tower'; dexRender(); document.getElementById('dex').classList.add('on'); });
+  onTap(document.getElementById('dexclose'), () => document.getElementById('dex').classList.remove('on'));
+  onTap(document.getElementById('dext1'), () => { UI.dexTab = 'tower'; dexRender(); });
+  onTap(document.getElementById('dext2'), () => { UI.dexTab = 'mon'; dexRender(); });
   onTap(document.getElementById('rotr'), () => { CAM.yawT = (CAM.yawT == null ? CAM.yaw : CAM.yawT) + HPI; CAM.manHold = 3.5; });
   UI.mute = document.getElementById('mutebtn');
   let m0 = false; try { m0 = localStorage.getItem('ew_muted') === '1'; } catch (e) {}
@@ -9263,6 +9283,36 @@ function pickPadGround(cx, cy) {
 function uiBanner(txt) {
   UI.banner.textContent = txt; UI.banner.classList.add('pop');
   clearTimeout(UI.bt); UI.bt = setTimeout(() => UI.banner.classList.remove('pop'), 2400);
+}
+const TOWER_DESC_KO = { arrow: '빠른 화살 연사', cannon: '범위 폭발탄', frost: '적 둔화', spire: '독 지속 피해', ballista: '장거리 다연발 볼트', tesla: '연쇄 번개', alch: '처치 골드 보너스 오라', drum: '주변 타워 공속 오라', exec: '체력 낮은 적 처형' };
+function dexRender() {
+  const dl = document.getElementById('dexlist'); const tab = UI.dexTab || 'tower';
+  document.getElementById('dext1').classList.toggle('on', tab === 'tower'); document.getElementById('dext2').classList.toggle('on', tab === 'mon');
+  let h = '';
+  if (tab === 'tower') {
+    for (const k of TOWER_KINDS) { const T = TOWERS[k];
+      const sw = '<span class="dexsw" style="background:#' + T.col.toString(16).padStart(6, '0') + '"></span>';
+      let stat;
+      if (T.aura) stat = '오라 골드+' + Math.round(T.aura[0] * 100) + '%';
+      else if (T.aura2) stat = '오라 공속+' + Math.round(T.aura2[0] * 100) + '%';
+      else stat = '공격 ' + T.dmg[0] + ' · 사거리 ' + T.range[0] + (T.splash ? ' · 범위' : '') + (T.slow ? ' · 둔화' : '') + (T.dot ? ' · 독' : '') + (T.chain ? ' · 연쇄' + T.chain[0] : '') + (T.bolts && T.bolts[0] > 1 ? ' · ' + T.bolts[0] + '연발' : '');
+      const tgt = T.air && T.ground ? '대공+지상' : T.air ? '대공' : T.ground ? '지상' : '보조';
+      h += '<div class="dexcard"><b>' + sw + T.name + '</b> <span style="float:right">' + T.cost[0] + '◆</span><br>' + (TOWER_DESC_KO[k] || '') + '<br><span style="opacity:.8">' + stat + ' · ' + tgt + '</span></div>';
+    }
+  } else {
+    const seen = G.seen || {};
+    const keys = Object.keys(ROSTER).concat(['boss0', 'boss1', 'boss2', 'boss3', 'boss4', 'boss5']);
+    for (const k of keys) {
+      const isB = k.indexOf('boss') === 0;
+      if (!seen[k]) { h += '<div class="dexcard locked"><b>???</b><br>미발견</div>'; continue; }
+      const d = isB ? Object.assign({}, BOSSTATS[+k.slice(4)]) : ROSTER[k];
+      const name = isB ? (BOSS_KO[+k.slice(4)] || '보스') : (MON_KO[k] || k);
+      const sw = '<span class="dexsw" style="background:#' + d.col.toString(16).padStart(6, '0') + '"></span>';
+      const tr = [d.fly ? '비행' : '', d.armor ? '장갑 ' + d.armor : '', d.split ? '분열' : '', d.healR ? '주변 치유' : '', isB ? '보스' : ''].filter(Boolean).join(' · ');
+      h += '<div class="dexcard"><b>' + sw + name + '</b><br><span style="opacity:.8">체력 ' + Math.round(d.hp) + ' · 속도 ' + d.sp + (d.bounty ? ' · 골드 ' + d.bounty : '') + (tr ? '<br>' + tr : '') + '</span></div>';
+    }
+  }
+  dl.innerHTML = h;
 }
 const MON_KO = { crawler: '크롤러', spider: '거미', ghoul: '구울', bat: '박쥐', necro: '네크로', brute: '브루트', golem: '골렘', armored: '장갑오크', splitter: '슬라임', blob: '잔슬라임', shaman: '주술사', boss: '보스' };
 function uiRefresh() {
