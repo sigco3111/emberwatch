@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#0a0806;overflow:hidden;font-family:'G
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud"><span>❤ <b id="lives">20</b><span class="hpbar"><i id="hpfill" style="width:100%"></i></span></span><span>◆ <b id="gold">0</b></span><span><b id="wave">-</b><span id="pips"></span></span><span id="aistate"></span></div>
-<div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button></div>
+<div id="selbar"><button class="tb" id="modebtn">목표</button><button class="tb" id="upgbtn">강화</button><button class="tb" id="sellbtn">판매</button><button class="tb" id="movebtn">이동</button></div>
 <div id="bar"></div>
 <button id="meteorbtn"><span>☄</span><i id="mcd"></i></button>
 <button id="aibtn">🤖 AI 지휘 OFF</button>
@@ -8819,6 +8819,15 @@ function sellTower(tw) {
   G.gold += Math.floor(TOWERS[tw.kind].cost[tw.lvl] * .7);
   E.scene.remove(tw.mesh); tw.pad.tower = null;
 }
+function moveTower(fromPad, toPad) {
+  const tw = fromPad.tower; if (!tw || toPad.tower) return false;
+  const kind = tw.kind, lvl = tw.lvl, mode = tw.mode;
+  E.scene.remove(tw.mesh); fromPad.tower = null;
+  buildTower(toPad, kind); toPad.tower.lvl = lvl; toPad.tower.mode = mode;
+  G.gold += TOWERS[kind].cost[0]; // refund build cost charged by buildTower
+  for (let i = 0; i < lvl; i++) { const tp = toPad.tower.mesh.userData.top || toPad.tower.mesh.children[1] || toPad.tower.mesh; tp.scale.multiplyScalar(1 + (i + 1) * .18); }
+  return true;
+}
 function strikeChain(tw, tgt) {
   const T = TOWERS[tw.kind], lvl = tw.lvl, mul = tw.hi ? 1.15 : 1;
   let dmg = T.dmg[lvl] * mul, from = { x: tw.pad.x, y: (tw.pad.y || 0) + 2.4 + tw.pad.hi, z: tw.pad.z };
@@ -9202,6 +9211,7 @@ function uiInit() {
     if (G.meteorArmed) { const gp = pickRoadGround(ev.clientX, ev.clientY); if (gp) { castMeteor(gp.x, gp.z); uiRefresh(); } return; }
     const p = pickPad(ev.clientX, ev.clientY);
     if (p) {
+      if (UI.moveSrc) { if (!p.tower && p !== UI.moveSrc) { moveTower(UI.moveSrc, p); } UI.moveSrc = null; uiBanner(''); uiRefresh(); return; }
       if (UI.buildKind && !p.tower) { buildTower(p, UI.buildKind); uiRefresh(); }
       else if (p.tower) { G.B.pads.forEach(q => { if (q.tower) q.tower.sel = false; }); p.tower.sel = true; uiRefresh(); }
     }
@@ -9215,6 +9225,7 @@ function uiInit() {
   UI.upg = document.getElementById('upgbtn'); UI.sell = document.getElementById('sellbtn');
   onTap(UI.upg, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) upgradeTower(p.tower), uiRefresh(); });
   onTap(UI.sell, () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { sellTower(p.tower); uiRefresh(); } });
+  onTap(document.getElementById('movebtn'), () => { const p = G.B.pads.find(p => p.tower && p.tower.sel); if (p) { UI.moveSrc = UI.moveSrc === p ? null : p; uiBanner(UI.moveSrc ? '이동할 위치의 빈 패드를 탭' : ''); uiRefresh(); } });
 }
 function pickPad(cx, cy) {
   // Pads sit on voxel terrain (y ~ 2-3), so intersect the ray with each pad's own height plane.
@@ -9255,6 +9266,12 @@ function uiRefresh() {
   const selp = G.B && G.B.pads.find(p => p.tower && p.tower.sel);
   document.getElementById('selbar').style.display = selp ? 'flex' : 'none';
   if (selp) document.getElementById('modebtn').textContent = '목표: ' + ['선두', '강적', '근접', '후방'][selp.tower.mode];
+  if (selp) {
+    const T = TOWERS[selp.tower.kind];
+    document.getElementById('upgbtn').textContent = selp.tower.lvl >= 2 ? '강화 MAX' : '강화 ' + T.cost[selp.tower.lvl + 1] + '◆';
+    document.getElementById('sellbtn').textContent = '판매 +' + Math.floor(T.cost[selp.tower.lvl] * .7) + '◆';
+    document.getElementById('movebtn').textContent = UI.moveSrc === selp ? '취소' : '이동';
+  }
   for (const b of UI.bar.querySelectorAll('button[data-k]')) b.classList.toggle('on', UI.buildKind === b.dataset.k);
   document.getElementById('selbar').style.bottom = (UI.bar.offsetHeight + 4) + 'px';
   document.getElementById('aistate').textContent = G.ai ? 'AI 지휘관' : '직접 지휘';
@@ -9295,7 +9312,7 @@ function boot() {
   };
   requestAnimationFrame(loop);
 }
-window.__ew = { G, E, R, CAM, STAGES, TOWERS, startGame, tick, buildTower, upgradeTower, castMeteor, METEOR, startWave, buildBoard, hitMonster, shoot, fxTick };
+window.__ew = { G, E, R, CAM, STAGES, TOWERS, startGame, tick, buildTower, upgradeTower, moveTower, sellTower, castMeteor, METEOR, startWave, buildBoard, hitMonster, shoot, fxTick };
 window.__glbInst = glbInst; window.__GLB = GLB; window.__AU = AU; window.__EFXP2 = EFXP;
 addEventListener('load', boot);
 
